@@ -68,7 +68,52 @@ footer{text-align:center;color:#71809f;padding:35px}
       <p class="muted">Never risk money you cannot afford to lose.</p>
     </div>
   </section>
-</main>
+
+<section class="card" style="margin-top:22px">
+  <h2>Trade Journal</h2>
+  <p class="muted">Record and review your trading performance.</p>
+
+  <div class="grid">
+    <div>
+      <label>Market</label>
+      <select id="jMarket">
+        <option value="Spot">Spot</option>
+        <option value="Futures">Futures</option>
+      </select>
+    </div>
+    <div>
+      <label>Direction</label>
+      <select id="jSide">
+        <option value="Long">Long</option>
+        <option value="Short">Short</option>
+      </select>
+    </div>
+    <div>
+      <label>Entry price</label>
+      <input id="jEntry" type="number" min="0" step="any" placeholder="Entry price">
+    </div>
+    <div>
+      <label>Exit price</label>
+      <input id="jExit" type="number" min="0" step="any" placeholder="Exit price">
+    </div>
+    <div>
+      <label>Quantity</label>
+      <input id="jQty" type="number" min="0" step="any" placeholder="Quantity">
+    </div>
+    <div>
+      <label>Total fees (USDT)</label>
+      <input id="jFees" type="number" min="0" step="any" value="0">
+    </div>
+  </div>
+
+  <button id="jSave">Save Trade</button>
+  <div id="jMessage" class="result" aria-live="polite"></div>
+
+  <h2 style="margin-top:25px">Trade History</h2>
+  <div id="jStats" class="muted">No trades recorded.</div>
+  <div id="jHistory" style="overflow-x:auto;margin-top:12px"></div>
+</section>
+\n</main>
 <footer>TradeGuard AI · Risk first. Trade smarter.</footer>
 
 <script>
@@ -105,5 +150,5 @@ function calculate(){
 }
 calculate();
 </script>
-</body>
+<script src="journal.js"></script>\n</body>
 </html>
