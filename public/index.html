@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TradeGuard AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
+header{padding:22px 6%;border-bottom:1px solid #252d43;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:bold;color:#64e5bd}
+main{max-width:1100px;margin:35px auto;padding:0 18px}
+h1{font-size:30px;margin-bottom:8px}
+.muted{color:#9ba8c4}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:25px}
+.card{background:#151d32;border:1px solid #27334e;border-radius:16px;padding:22px}
+.card h2{font-size:19px;margin-top:0}
+input,select{width:100%;padding:12px;margin:7px 0 15px;border-radius:9px;border:1px solid #35415e;background:#0c1427;color:white}
+label{font-size:13px;color:#b9c5dc}
+button{background:#48d6ad;color:#071b19;border:0;border-radius:9px;padding:12px 18px;font-weight:bold;cursor:pointer;width:100%}
+.result{margin-top:16px;padding:14px;background:#0d2630;border-radius:10px;line-height:1.9;overflow-wrap:anywhere}
+.stat{font-size:25px;font-weight:bold;color:#64e5bd}
+footer{text-align:center;color:#71809f;padding:35px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">TradeGuard AI</div>
+  <span class="muted">Smart Risk Management</span>
+</header>
+
+<main>
+  <h1>Trade with a plan.</h1>
+  <p class="muted">Understand your risk before entering a trade.</p>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Position Risk Calculator</h2>
+      <label>Account balance (USDT)</label>
+      <input id="balance" type="number" value="1000" min="0">
+      <label>Risk per trade (%)</label>
+      <input id="risk" type="number" value="1" min="0.01" max="100" step="0.01">
+      <label>Entry price</label>
+      <input id="entry" type="number" value="100" min="0">
+      <label>Stop-loss price</label>
+      <input id="stop" type="number" value="98" min="0">
+      <label>Market type</label>
+      <select id="market">
+        <option value="spot">Spot</option>
+        <option value="futures">Futures</option>
+      </select>
+      <label>Leverage (Futures)</label>
+      <input id="leverage" type="number" value="1" min="1" max="125">
+      <button onclick="calculate()">Calculate Position</button>
+      <div id="result" class="result" aria-live="polite">
+        Enter your trade details to calculate risk.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Risk Overview</h2>
+      <p class="muted">Your risk budget</p>
+      <div class="stat" id="riskBudget">10.00 USDT</div>
+      <p class="muted">Maximum planned loss based on your inputs.</p>
+      <hr style="border-color:#27334e">
+      <h2>TradeGuard Coach</h2>
+      <p class="muted">A disciplined trade starts with a defined entry, stop-loss and risk limit.</p>
+      <p class="muted">Never risk money you cannot afford to lose.</p>
+    </div>
+  </section>
+</main>
+<footer>TradeGuard AI · Risk first. Trade smarter.</footer>
+
+<script>
+function calculate(){
+  const balance=Number(document.getElementById("balance").value);
+  const risk=Number(document.getElementById("risk").value);
+  const entry=Number(document.getElementById("entry").value);
+  const stop=Number(document.getElementById("stop").value);
+  const market=document.getElementById("market").value;
+  const leverage=Number(document.getElementById("leverage").value);
+  const result=document.getElementById("result");
+
+  if(![balance,risk,entry,stop,leverage].every(Number.isFinite) ||
+     balance<=0 || risk<=0 || risk>100 || entry<=0 || stop<=0 ||
+     entry===stop || leverage<1 || leverage>125){
+    result.textContent="Please enter valid positive values. Risk must be at most 100%.";
+    return;
+  }
+
+  const riskBudget=balance*risk/100;
+  const priceDistance=Math.abs(entry-stop);
+  const quantity=riskBudget/priceDistance;
+  const notional=quantity*entry;
+  const margin=market==="futures"?notional/leverage:notional;
+
+  document.getElementById("riskBudget").textContent=riskBudget.toFixed(2)+" USDT";
+  result.innerHTML=
+    "Maximum planned loss: <b>"+riskBudget.toFixed(2)+" USDT</b><br>"+
+    "Position quantity: <b>"+quantity.toFixed(6)+"</b><br>"+
+    "Position value: <b>"+notional.toFixed(2)+" USDT</b><br>"+
+    "Estimated margin: <b>"+margin.toFixed(2)+" USDT</b><br>"+
+    "Stop distance: <b>"+priceDistance.toFixed(6)+"</b><br><br>"+
+    "<small>Estimate only. Fees, slippage, funding, contract rules and liquidation risk are not included. Actual loss may differ.</small>";
+}
+calculate();
+</script>
+</body>
+</html>
