@@ -110,7 +110,14 @@ footer{text-align:center;color:#71809f;padding:35px}
   <div id="jMessage" class="result" aria-live="polite"></div>
 
   <h2 style="margin-top:25px">Trade History</h2>
-  <div id="jStats" class="grid"></div><div id="jCoach" class="result"></div>
+  <label for="jPeriod">Performance period</label>
+  <select id="jPeriod">
+    <option value="all">All trades</option>
+    <option value="today">Today</option>
+    <option value="7">Last 7 days</option>
+    <option value="30">Last 30 days</option>
+  </select>
+  <div id="jStats" class="grid"></div><h2 style="margin-top:25px">Performance Chart</h2><div id="jChart" class="card" style="padding:12px;overflow:hidden"></div><div id="jCoach" class="result"></div>
   <div id="jHistory" style="overflow-x:auto;margin-top:12px"></div>
 </section>
 \n</main>

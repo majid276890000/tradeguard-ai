@@ -33,22 +33,161 @@
     return el;
   }
 
+  function getFilteredTrades() {
+    const period = $("jPeriod").value;
+    if (period === "all") return trades;
+
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    if (period === "7") start.setDate(start.getDate() - 6);
+    if (period === "30") start.setDate(start.getDate() - 29);
+
+    return trades.filter(trade => {
+      const date = new Date(trade.date);
+      return Number.isFinite(date.getTime()) &&
+        date >= start && date <= now;
+    });
+  }
+
+  function renderChart(items) {
+    const container = $("jChart");
+    container.replaceChildren();
+
+    if (!items.length) {
+      addText(container, "p", "Record trades to see your performance chart.");
+      return;
+    }
+
+    const chronological = [...items].reverse();
+    let running = 0;
+    const points = chronological.map((trade, i) => {
+      running += trade.pnl;
+      return { trade, index: i + 1, pnl: trade.pnl, cumulative: running };
+    });
+
+    const values = points.map(p => p.cumulative);
+    const width = 700, height = 300;
+    const left = 55, right = 25, top = 35, bottom = 45;
+    const min = Math.min(0, ...values);
+    const max = Math.max(0, ...values);
+    const range = max - min || 1;
+
+    const x = i => left + (points.length === 1
+      ? (width-left-right)/2
+      : i * (width-left-right)/(points.length-1));
+    const y = value => top + (max-value)*(height-top-bottom)/range;
+
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Cumulative trading performance by trade");
+
+    function addSvg(tag, attrs, content) {
+      const el = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([key, value]) =>
+        el.setAttribute(key, value));
+      if (content !== undefined) el.textContent = content;
+      svg.appendChild(el);
+      return el;
+    }
+
+    addSvg("line", {
+      x1: left, x2: width-right,
+      y1: y(0), y2: y(0),
+      stroke: "#f5c76b", "stroke-width": 2,
+      "stroke-dasharray": "7 5"
+    });
+
+    addSvg("text", {
+      x: width-right, y: Math.max(14, y(0)-9),
+      fill: "#f5c76b", "font-size": 12,
+      "text-anchor": "end", "font-weight": "bold"
+    }, "BREAK-EVEN · 0.00 USDT");
+
+    addSvg("text", {
+      x: 5, y: 17, fill: "#9ba8c4", "font-size": 12
+    }, "USDT");
+
+    const line = addSvg("polyline", {
+      points: points.map((p,i) => `${x(i)},${y(p.cumulative)}`).join(" "),
+      fill: "none", stroke: "#64e5bd", "stroke-width": 3,
+      "stroke-linecap": "round", "stroke-linejoin": "round"
+    });
+
+    points.forEach((point, i) => {
+      const color = point.pnl > 0 ? "#64e5bd" :
+                    point.pnl < 0 ? "#ef7777" : "#9ba8c4";
+
+      addSvg("circle", {
+        cx: x(i), cy: y(point.cumulative), r: 7,
+        fill: color, stroke: "#151d32", "stroke-width": 2
+      });
+
+      addSvg("text", {
+        x: x(i), y: y(point.cumulative) - 13,
+        fill: color, "font-size": 12,
+        "text-anchor": "middle", "font-weight": "bold"
+      }, `#${point.index}`);
+
+      addSvg("text", {
+        x: x(i), y: height - 12,
+        fill: "#9ba8c4", "font-size": 11,
+        "text-anchor": "middle"
+      }, `Trade ${point.index}`);
+    });
+
+    container.appendChild(svg);
+
+    const legend = document.createElement("div");
+    legend.style.cssText =
+      "display:flex;gap:16px;flex-wrap:wrap;margin:8px 0;color:#9ba8c4;font-size:13px";
+
+    [
+      ["#64e5bd", "Winning trade"],
+      ["#ef7777", "Losing trade"],
+      ["#9ba8c4", "Break-even"]
+    ].forEach(([color, label]) => {
+      const item = document.createElement("span");
+      item.textContent = "● " + label;
+      item.style.color = color;
+      legend.appendChild(item);
+    });
+
+    container.appendChild(legend);
+
+    points.forEach(point => {
+      const item = document.createElement("p");
+      item.style.cssText = "margin:7px 0;color:#b9c5dc;font-size:13px";
+      item.textContent =
+        `Trade #${point.index}: ${point.pnl > 0 ? "+" : ""}${point.pnl.toFixed(2)} USDT · Cumulative: ${point.cumulative.toFixed(2)} USDT`;
+      container.appendChild(item);
+    });
+
+    const summary = addText(container, "p",
+      `Cumulative Net P&L: ${running.toFixed(2)} USDT · ${points.length} trades`);
+    summary.className = "muted";
+  }
+
   function render() {
+    const filteredTrades = getFilteredTrades();
     const history = $("jHistory");
     history.replaceChildren();
 
-    const total = trades.reduce((s,t) => s+t.pnl, 0);
-    const wins = trades.filter(t => t.pnl > 0);
-    const losses = trades.filter(t => t.pnl < 0);
+    const total = filteredTrades.reduce((s,t) => s+t.pnl, 0);
+    const wins = filteredTrades.filter(t => t.pnl > 0);
+    const losses = filteredTrades.filter(t => t.pnl < 0);
     const grossWins = wins.reduce((s,t) => s+t.pnl, 0);
     const grossLosses = Math.abs(losses.reduce((s,t) => s+t.pnl, 0));
-    const winRate = trades.length ? wins.length / trades.length * 100 : 0;
+    const winRate = filteredTrades.length ? wins.length / filteredTrades.length * 100 : 0;
     const avgWin = wins.length ? grossWins / wins.length : 0;
     const avgLoss = losses.length ? grossLosses / losses.length : 0;
     const factor = grossLosses ? grossWins / grossLosses : null;
 
     let losingStreak = 0;
-    for (const trade of trades) {
+    for (const trade of filteredTrades) {
       if (trade.pnl < 0) losingStreak++;
       else break;
     }
@@ -56,7 +195,7 @@
     $("jStats").replaceChildren();
 
     const metrics = [
-      ["Total trades", trades.length],
+      ["Total trades", filteredTrades.length],
       ["Net P&L", total.toFixed(2) + " USDT"],
       ["Win rate", winRate.toFixed(1) + "%"],
       ["Average win", avgWin.toFixed(2) + " USDT"],
@@ -75,17 +214,19 @@
       $("jStats").appendChild(card);
     });
 
+    renderChart(filteredTrades);
+
     $("jCoach").replaceChildren();
     addText($("jCoach"), "h3", "TradeGuard Coach");
     addText($("jCoach"), "p",
       "Rule-based analysis of your recorded trades. This is not a generative AI assessment.");
 
     const warnings = [];
-    if (!trades.length) {
+    if (!filteredTrades.length) {
       warnings.push("Record trades to receive performance insights.");
     } else {
       if (total < 0) warnings.push("Your recorded net P&L is negative. Review your risk limits.");
-      if (winRate < 40 && trades.length >= 5)
+      if (winRate < 40 && filteredTrades.length >= 5)
         warnings.push("Your win rate is below 40%. Review your entry strategy.");
       if (losingStreak >= 3)
         warnings.push("You have at least three consecutive losses. Consider pausing and reviewing your plan.");
@@ -97,7 +238,7 @@
 
     warnings.forEach(w => addText($("jCoach"), "p", "• " + w));
 
-    if (!trades.length) {
+    if (!filteredTrades.length) {
       addText(history, "p", "No trades recorded yet.");
       return;
     }
@@ -114,7 +255,7 @@
 
     table.appendChild(head);
 
-    trades.forEach(trade => {
+    filteredTrades.forEach(trade => {
       const row = document.createElement("tr");
       const values = [
         new Date(trade.date).toLocaleDateString(),
@@ -132,7 +273,7 @@
       const button = addText(action, "button", "Delete");
       button.style.cssText = "width:auto;background:#ef7777;padding:8px";
       button.addEventListener("click", () => {
-        trades = trades.filter(t => t.id !== trade.id);
+        trades = filteredTrades.filter(t => t.id !== trade.id);
         if (saveTrades()) render();
       });
       row.appendChild(action);
@@ -141,6 +282,8 @@
 
     history.appendChild(table);
   }
+
+    $("jPeriod").addEventListener("change", render);
 
   $("jSave").addEventListener("click", () => {
     const market = $("jMarket").value;
