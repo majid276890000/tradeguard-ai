@@ -15,6 +15,80 @@
   }
 
   let trades = loadTrades();
+  let serverMode = false;
+  let syncing = false;
+
+  async function loadServerTrades() {
+    if (syncing || serverMode) return;
+
+    const token = sessionStorage.getItem("tradeguard_token");
+    if (!token) return;
+
+    syncing = true;
+    const saveButton = $("jSave");
+    if (saveButton) saveButton.disabled = true;
+
+    try {
+      const localTrades = loadTrades();
+
+      // Transfer old browser trades using their original IDs.
+      for (const trade of localTrades) {
+        if (!trade.id) {
+          throw new Error("A local trade has no ID");
+        }
+
+        const response = await fetch("/api/trades", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            ...trade,
+            clientTradeId: String(trade.id)
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error("A local trade could not be transferred");
+        }
+      }
+
+      const response = await fetch("/api/trades", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (!response.ok) {
+        throw new Error("Could not load account trades");
+      }
+
+      const data = await response.json();
+
+      if (!Array.isArray(data.trades)) {
+        throw new Error("Invalid trade list response");
+      }
+
+      // Clear local data only after transfer and server loading succeed.
+      localStorage.removeItem(KEY);
+
+      trades = data.trades;
+      serverMode = true;
+      $("jMessage").textContent = localTrades.length
+        ? "Old trades transferred. Account trades are loaded."
+        : "Your account trades are loaded.";
+
+      render();
+    } catch (error) {
+      console.error("Trade synchronization failed:", error);
+      $("jMessage").textContent =
+        "Sync incomplete. Your browser trades are preserved. Please retry.";
+    } finally {
+      syncing = false;
+      if (saveButton) saveButton.disabled = false;
+    }
+  }
+
+  window.addEventListener("tradeguard:authenticated", loadServerTrades);
 
   function saveTrades() {
     try {
@@ -272,9 +346,30 @@
       action.style.padding = "10px";
       const button = addText(action, "button", "Delete");
       button.style.cssText = "width:auto;background:#ef7777;padding:8px";
-      button.addEventListener("click", () => {
-        trades = filteredTrades.filter(t => t.id !== trade.id);
-        if (saveTrades()) render();
+      button.addEventListener("click", async () => {
+        if (syncing) return;
+
+        if (serverMode) {
+          try {
+            const token = sessionStorage.getItem("tradeguard_token");
+            const response = await fetch(
+              "/api/trades/" + encodeURIComponent(trade.id),
+              {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` }
+              }
+            );
+
+            if (!response.ok) throw new Error("Delete failed");
+          } catch (error) {
+            $("jMessage").textContent = "Could not delete trade.";
+            return;
+          }
+        }
+
+        trades = trades.filter(t => t.id !== trade.id);
+        if (!serverMode) saveTrades();
+        render();
       });
       row.appendChild(action);
       table.appendChild(row);
@@ -285,7 +380,9 @@
 
     $("jPeriod").addEventListener("change", render);
 
-  $("jSave").addEventListener("click", () => {
+  $("jSave").addEventListener("click", async () => {
+    if (syncing) return;
+
     const market = $("jMarket").value;
     const side = $("jSide").value;
     const entry = Number($("jEntry").value);
@@ -308,10 +405,35 @@
       market,side,entry,exit,qty,fees,pnl
     };
 
-    trades.unshift(trade);
-    if (!saveTrades()) {
-      trades.shift();
-      return;
+    if (serverMode) {
+      try {
+        const token = sessionStorage.getItem("tradeguard_token");
+        const response = await fetch("/api/trades", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(trade)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.trade) {
+          throw new Error(data.error || "Trade save failed");
+        }
+
+        trades.unshift(data.trade);
+      } catch (error) {
+        $("jMessage").textContent = "Could not save trade to your account.";
+        return;
+      }
+    } else {
+      trades.unshift(trade);
+      if (!saveTrades()) {
+        trades.shift();
+        return;
+      }
     }
 
     $("jMessage").textContent = "Trade saved. Net P&L: " + pnl.toFixed(2) + " USDT";

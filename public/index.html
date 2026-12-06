@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <title>TradeGuard AI</title>
 <style>
 *{box-sizing:border-box}
@@ -26,7 +27,7 @@ footer{text-align:center;color:#71809f;padding:35px}
 <body>
 <header>
   <div class="logo">TradeGuard AI</div>
-  <span class="muted">Smart Risk Management</span>
+  <span class="muted" id="telegramStatus">Checking Telegram...</span>
 </header>
 
 <main>
@@ -120,7 +121,8 @@ footer{text-align:center;color:#71809f;padding:35px}
   <div id="jStats" class="grid"></div><h2 style="margin-top:25px">Performance Chart</h2><div id="jChart" class="card" style="padding:12px;overflow:hidden"></div><div id="jCoach" class="result"></div>
   <div id="jHistory" style="overflow-x:auto;margin-top:12px"></div>
 </section>
-\n</main>
+
+</main>
 <footer>TradeGuard AI · Risk first. Trade smarter.</footer>
 
 <script>
@@ -157,5 +159,7 @@ function calculate(){
 }
 calculate();
 </script>
-<script src="journal.js"></script>\n</body>
+<script src="journal.js"></script>
+<script src="telegram-auth.js"></script>
+</body>
 </html>
