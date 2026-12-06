@@ -22,6 +22,21 @@ button{background:#48d6ad;color:#071b19;border:0;border-radius:9px;padding:12px 
 .result{margin-top:16px;padding:14px;background:#0d2630;border-radius:10px;line-height:1.9;overflow-wrap:anywhere}
 .stat{font-size:25px;font-weight:bold;color:#64e5bd}
 footer{text-align:center;color:#71809f;padding:35px}
+
+.hero{padding:55px 24px 38px;text-align:center;background:radial-gradient(ellipse at top,#193b4b 0%,#0b1020 68%);border:1px solid #27334e;border-radius:22px;margin-bottom:25px}
+.eyebrow{display:inline-block;color:#64e5bd;border:1px solid #347b6b;border-radius:30px;padding:7px 13px;font-size:12px;letter-spacing:1px}
+.hero h1{font-size:clamp(32px,6vw,54px);line-height:1.15;margin:20px auto 14px;max-width:750px}
+.hero p{max-width:650px;margin:0 auto 23px;line-height:1.8;color:#aab8d1}
+.cta{display:inline-block;text-decoration:none;background:#48d6ad;color:#071b19;padding:13px 22px;border-radius:9px;font-weight:bold;margin:5px}
+.cta.secondary{background:transparent;color:#64e5bd;border:1px solid #347b6b}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:24px 0}
+.feature{background:#151d32;border:1px solid #27334e;border-radius:14px;padding:19px}
+.feature h3{color:#64e5bd;margin:0 0 9px;font-size:17px}
+.feature p{color:#9ba8c4;line-height:1.65;font-size:14px;margin:0}
+.section-heading{text-align:center;margin:35px 0 8px}
+.section-heading p{color:#9ba8c4;line-height:1.6}
+@media(max-width:600px){.hero{padding:38px 17px}.hero h1{font-size:34px}header{padding:17px 5%}}
+
 </style>
 </head>
 <body>
@@ -31,10 +46,38 @@ footer{text-align:center;color:#71809f;padding:35px}
 </header>
 
 <main>
-  <h1>Trade with a plan.</h1>
-  <p class="muted">Understand your risk before entering a trade.</p>
 
-  <section class="grid">
+  <section class="hero">
+    <span class="eyebrow">SMART CRYPTO RISK MANAGEMENT</span>
+    <h1>Trade Smarter.<br>Risk Less.</h1>
+    <p>Take control of your trading decisions with position sizing, risk planning and performance tracking — all in one simple workspace.</p>
+    <a class="cta" href="#calculator">Calculate My Risk</a>
+    <a class="cta secondary" href="#journal">Explore Trade Journal</a>
+    <p style="font-size:12px;margin-top:18px">For Spot and Futures traders · No exchange connection required</p>
+  </section>
+
+  <section class="features" aria-label="TradeGuard features">
+    <article class="feature">
+      <h3>01 · Position Calculator</h3>
+      <p>Estimate position size, risk amount and required margin before entering a trade.</p>
+    </article>
+    <article class="feature">
+      <h3>02 · Trading Journal</h3>
+      <p>Record trades and review your results, wins, losses and cumulative performance.</p>
+    </article>
+    <article class="feature">
+      <h3>03 · Performance Insights</h3>
+      <p>Understand your trading patterns with statistics, charts and rule-based feedback.</p>
+    </article>
+  </section>
+
+  <div class="section-heading">
+    <h2>Build a more disciplined trading process</h2>
+    <p>Plan your risk. Record your decisions. Learn from your results.</p>
+  </div>
+
+
+  <section class="grid" id="calculator">
     <div class="card">
       <h2>Position Risk Calculator</h2>
       <label>Account balance (USDT)</label>
@@ -70,7 +113,7 @@ footer{text-align:center;color:#71809f;padding:35px}
     </div>
   </section>
 
-<section class="card" style="margin-top:22px">
+<section class="card" id="journal" style="margin-top:22px">
   <h2>Trade Journal</h2>
   <p class="muted">Record and review your trading performance.</p>
 
