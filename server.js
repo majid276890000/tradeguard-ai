@@ -74,6 +74,17 @@ app.get("/api/me", requireAuth, async (req, res) => {
 });
 
 
+app.get("/api/subscription/status", requireAuth, (req, res) => {
+  const isOwner = Boolean(process.env.OWNER_TELEGRAM_ID) &&
+    req.telegramId === process.env.OWNER_TELEGRAM_ID;
+
+  res.json({
+    active: isOwner,
+    permanent: isOwner,
+    plan: isOwner ? "lifetime" : "free"
+  });
+});
+
 // All trade records are scoped to the authenticated user.
 app.get("/api/trades", requireAuth, async (req, res) => {
   try {
