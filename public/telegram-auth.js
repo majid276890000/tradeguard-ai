@@ -5,6 +5,27 @@
     if (status) status.textContent = message;
   }
 
+  async function showSubscription(token) {
+    try {
+      const response = await fetch("/api/subscription/status", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (!response.ok) throw new Error("Subscription check failed");
+
+      const data = await response.json();
+
+      if (data.permanent && data.active) {
+        show("Connected to Telegram ✓ | Lifetime Premium");
+      } else {
+        show("Connected to Telegram ✓ | Free Plan");
+      }
+    } catch (error) {
+      console.error("Subscription check failed:", error);
+      show("Connected to Telegram ✓");
+    }
+  }
+
   async function startTelegramAuth() {
     const tg = window.Telegram?.WebApp;
 
@@ -32,7 +53,7 @@
         });
 
         if (check.ok) {
-          show("Connected to Telegram ✓");
+          await showSubscription(token);
           window.dispatchEvent(new Event("tradeguard:authenticated"));
           return;
         }
@@ -58,7 +79,7 @@
       }
 
       sessionStorage.setItem("tradeguard_token", data.token);
-      show("Connected to Telegram ✓");
+      await showSubscription(data.token);
       window.dispatchEvent(new Event("tradeguard:authenticated"));
     } catch (error) {
       console.error("Telegram authentication error:", error);
