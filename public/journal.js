@@ -1,6 +1,7 @@
 (() => {
   const KEY = "tradeguard_journal_v1";
   const $ = id => document.getElementById(id);
+  const t = key => window.tradeguardLanguage?.t(key) || key;
 
   function loadTrades() {
     try {
@@ -34,7 +35,7 @@
       // Transfer old browser trades using their original IDs.
       for (const trade of localTrades) {
         if (!trade.id) {
-          throw new Error("A local trade has no ID");
+          throw new Error(t("localNoId"));
         }
 
         const response = await fetch("/api/trades", {
@@ -50,7 +51,7 @@
         });
 
         if (!response.ok) {
-          throw new Error("A local trade could not be transferred");
+          throw new Error(t("transferFailed"));
         }
       }
 
@@ -59,13 +60,13 @@
       });
 
       if (!response.ok) {
-        throw new Error("Could not load account trades");
+        throw new Error(t("loadFailed"));
       }
 
       const data = await response.json();
 
       if (!Array.isArray(data.trades)) {
-        throw new Error("Invalid trade list response");
+        throw new Error(t("invalidList"));
       }
 
       // Clear local data only after transfer and server loading succeed.
@@ -74,14 +75,14 @@
       trades = data.trades;
       serverMode = true;
       $("jMessage").textContent = localTrades.length
-        ? "Old trades transferred. Account trades are loaded."
-        : "Your account trades are loaded.";
+        ? t("syncOld")
+        : t("syncLoaded");
 
       render();
     } catch (error) {
       console.error("Trade synchronization failed:", error);
       $("jMessage").textContent =
-        "Sync incomplete. Your browser trades are preserved. Please retry.";
+        t("syncFailed");
     } finally {
       syncing = false;
       if (saveButton) saveButton.disabled = false;
@@ -89,13 +90,14 @@
   }
 
   window.addEventListener("tradeguard:authenticated", loadServerTrades);
+  window.addEventListener("tradeguard:languagechange", render);
 
   function saveTrades() {
     try {
       localStorage.setItem(KEY, JSON.stringify(trades));
       return true;
     } catch {
-      $("jMessage").textContent = "Could not save data in this browser.";
+      $("jMessage").textContent = t("localSaveFailed");
       return false;
     }
   }
@@ -129,7 +131,7 @@
     container.replaceChildren();
 
     if (!items.length) {
-      addText(container, "p", "Record trades to see your performance chart.");
+      addText(container, "p", t("chartEmpty"));
       return;
     }
 
@@ -179,7 +181,7 @@
       x: width-right, y: Math.max(14, y(0)-9),
       fill: "#f5c76b", "font-size": 12,
       "text-anchor": "end", "font-weight": "bold"
-    }, "BREAK-EVEN · 0.00 USDT");
+    }, `${t("breakEven")} · 0.00 USDT`);
 
     addSvg("text", {
       x: 5, y: 17, fill: "#9ba8c4", "font-size": 12
@@ -210,7 +212,7 @@
         x: x(i), y: height - 12,
         fill: "#9ba8c4", "font-size": 11,
         "text-anchor": "middle"
-      }, `Trade ${point.index}`);
+      }, `${t("trade")} ${point.index}`);
     });
 
     container.appendChild(svg);
@@ -220,9 +222,9 @@
       "display:flex;gap:16px;flex-wrap:wrap;margin:8px 0;color:#9ba8c4;font-size:13px";
 
     [
-      ["#64e5bd", "Winning trade"],
-      ["#ef7777", "Losing trade"],
-      ["#9ba8c4", "Break-even"]
+      ["#64e5bd", t("winningTrade")],
+      ["#ef7777", t("losingTrade")],
+      ["#9ba8c4", t("breakEven")]
     ].forEach(([color, label]) => {
       const item = document.createElement("span");
       item.textContent = "● " + label;
@@ -241,7 +243,7 @@
     });
 
     const summary = addText(container, "p",
-      `Cumulative Net P&L: ${running.toFixed(2)} USDT · ${points.length} trades`);
+      `${t("cumulativePnl")}: ${running.toFixed(2)} USDT · ${points.length} ${t("trade")}`);
     summary.className = "muted";
   }
 
@@ -269,13 +271,13 @@
     $("jStats").replaceChildren();
 
     const metrics = [
-      ["Total trades", filteredTrades.length],
-      ["Net P&L", total.toFixed(2) + " USDT"],
-      ["Win rate", winRate.toFixed(1) + "%"],
-      ["Average win", avgWin.toFixed(2) + " USDT"],
-      ["Average loss", avgLoss.toFixed(2) + " USDT"],
-      ["Profit factor", factor === null ? (grossWins ? "N/A" : "0") : factor.toFixed(2)],
-      ["Current losing streak", losingStreak]
+      [t("totalTrades"), filteredTrades.length],
+      [t("netPnl"), total.toFixed(2) + " USDT"],
+      [t("winRate"), winRate.toFixed(1) + "%"],
+      [t("averageWin"), avgWin.toFixed(2) + " USDT"],
+      [t("averageLoss"), avgLoss.toFixed(2) + " USDT"],
+      [t("profitFactor"), factor === null ? (grossWins ? "N/A" : "0") : factor.toFixed(2)],
+      [t("losingStreak"), losingStreak]
     ];
 
     metrics.forEach(([label,value]) => {
@@ -291,29 +293,29 @@
     renderChart(filteredTrades);
 
     $("jCoach").replaceChildren();
-    addText($("jCoach"), "h3", "TradeGuard Coach");
+    addText($("jCoach"), "h3", t("coach"));
     addText($("jCoach"), "p",
-      "Rule-based analysis of your recorded trades. This is not a generative AI assessment.");
+      t("coachAnalysis"));
 
     const warnings = [];
     if (!filteredTrades.length) {
-      warnings.push("Record trades to receive performance insights.");
+      warnings.push(t("coachEmpty"));
     } else {
-      if (total < 0) warnings.push("Your recorded net P&L is negative. Review your risk limits.");
+      if (total < 0) warnings.push(t("coachNegative"));
       if (winRate < 40 && filteredTrades.length >= 5)
-        warnings.push("Your win rate is below 40%. Review your entry strategy.");
+        warnings.push(t("coachWinRate"));
       if (losingStreak >= 3)
-        warnings.push("You have at least three consecutive losses. Consider pausing and reviewing your plan.");
+        warnings.push(t("coachStreak"));
       if (avgLoss > avgWin && wins.length && losses.length)
-        warnings.push("Your average loss is larger than your average win.");
+        warnings.push(t("coachAvgLoss"));
       if (!warnings.length)
-        warnings.push("No major rule-based warning detected. Continue following your trading plan.");
+        warnings.push(t("coachGood"));
     }
 
     warnings.forEach(w => addText($("jCoach"), "p", "• " + w));
 
     if (!filteredTrades.length) {
-      addText(history, "p", "No trades recorded yet.");
+      addText(history, "p", t("noTrades"));
       return;
     }
 
@@ -321,7 +323,7 @@
     table.style.cssText = "width:100%;border-collapse:collapse;min-width:650px";
     const head = document.createElement("tr");
 
-    ["Date","Market","Side","Entry","Exit","Quantity","Net P&L","Action"]
+    [t("date"),t("market"),t("side"),t("entry"),t("exit"),t("quantity"),t("netPnl"),t("action")]
       .forEach(label => {
         const th = addText(head, "th", label);
         th.style.cssText = "padding:10px;text-align:left;border-bottom:1px solid #35415e";
@@ -332,8 +334,8 @@
     filteredTrades.forEach(trade => {
       const row = document.createElement("tr");
       const values = [
-        new Date(trade.date).toLocaleDateString(),
-        trade.market, trade.side, trade.entry, trade.exit,
+        new Date(trade.date).toLocaleDateString(document.documentElement.lang === "fa" ? "fa-IR" : "en-US"),
+        t(String(trade.market).toLowerCase()), t(String(trade.side).toLowerCase()), trade.entry, trade.exit,
         trade.qty, trade.pnl.toFixed(2) + " USDT"
       ];
 
@@ -344,7 +346,7 @@
 
       const action = document.createElement("td");
       action.style.padding = "10px";
-      const button = addText(action, "button", "Delete");
+      const button = addText(action, "button", t("delete"));
       button.style.cssText = "width:auto;background:#ef7777;padding:8px";
       button.addEventListener("click", async () => {
         if (syncing) return;
@@ -360,9 +362,9 @@
               }
             );
 
-            if (!response.ok) throw new Error("Delete failed");
+            if (!response.ok) throw new Error(t("deleteFailed"));
           } catch (error) {
-            $("jMessage").textContent = "Could not delete trade.";
+            $("jMessage").textContent = t("deleteError");
             return;
           }
         }
@@ -392,7 +394,7 @@
 
     if (![entry,exit,qty,fees].every(Number.isFinite) ||
         entry <= 0 || exit <= 0 || qty <= 0 || fees < 0) {
-      $("jMessage").textContent = "Enter valid prices, quantity and fees.";
+      $("jMessage").textContent = t("invalidTrade");
       return;
     }
 
@@ -420,12 +422,12 @@
         const data = await response.json();
 
         if (!response.ok || !data.trade) {
-          throw new Error(data.error || "Trade save failed");
+          throw new Error(data.error || t("saveFailed"));
         }
 
         trades.unshift(data.trade);
       } catch (error) {
-        $("jMessage").textContent = "Could not save trade to your account.";
+        $("jMessage").textContent = t("accountSaveFailed");
         return;
       }
     } else {
@@ -436,7 +438,7 @@
       }
     }
 
-    $("jMessage").textContent = "Trade saved. Net P&L: " + pnl.toFixed(2) + " USDT";
+    $("jMessage").textContent = t("saved") + pnl.toFixed(2) + " USDT";
     ["jEntry","jExit","jQty"].forEach(id => $(id).value = "");
     $("jFees").value = "0";
     render();

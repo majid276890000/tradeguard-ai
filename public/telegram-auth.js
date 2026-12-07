@@ -1,9 +1,17 @@
 (() => {
   const status = document.getElementById("telegramStatus");
 
-  function show(message) {
-    if (status) status.textContent = message;
+  const t = key => window.tradeguardLanguage?.t(key) || key;
+  let statusKey = "telegramChecking";
+
+  function show(key) {
+    statusKey = key;
+    if (status) status.textContent = t(key);
   }
+
+  window.addEventListener("tradeguard:languagechange", () => {
+    show(statusKey);
+  });
 
   async function showSubscription(token) {
     try {
@@ -16,13 +24,13 @@
       const data = await response.json();
 
       if (data.permanent && data.active) {
-        show("Connected to Telegram ✓ | Lifetime Premium");
+        show("telegramConnectedLifetime");
       } else {
-        show("Connected to Telegram ✓ | Free Plan");
+        show("telegramConnectedFree");
       }
     } catch (error) {
       console.error("Subscription check failed:", error);
-      show("Connected to Telegram ✓");
+      show("telegramConnected");
     }
   }
 
@@ -30,7 +38,7 @@
     const tg = window.Telegram?.WebApp;
 
     if (!tg) {
-      show("Open inside Telegram");
+      show("telegramOpenInside");
       return;
     }
 
@@ -40,7 +48,7 @@
     const initData = tg.initData;
 
     if (!initData) {
-      show("Waiting for Telegram login");
+      show("telegramWaiting");
       return;
     }
 
@@ -63,7 +71,7 @@
       token = null;
     }
 
-    show("Connecting to Telegram...");
+    show("telegramConnecting");
 
     try {
       const response = await fetch("/api/auth/telegram", {
@@ -83,7 +91,7 @@
       window.dispatchEvent(new Event("tradeguard:authenticated"));
     } catch (error) {
       console.error("Telegram authentication error:", error);
-      show("Telegram login failed");
+      show("telegramLoginFailed");
     }
   }
 

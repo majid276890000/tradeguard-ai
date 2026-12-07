@@ -53,173 +53,182 @@ footer{text-align:center;color:#71809f;padding:35px}
 @media(max-width:600px){.pricing-grid{grid-template-columns:1fr}}
 
 </style>
+<link rel="stylesheet" href="/css/terminal.css">
 </head>
 <body>
 <header>
   <div class="logo">TradeGuard AI</div>
-  <span class="muted" id="telegramStatus">Checking Telegram...</span>
+  <div class="header-tools">
+    <span class="muted" id="telegramStatus">Checking Telegram...</span>
+    <label class="language-label" for="languageSelect">Language</label>
+    <select id="languageSelect" aria-label="Select language">
+      <option value="en">English</option>
+      <option value="fa">فارسی</option>
+    </select>
+  </div>
 </header>
 
 <main>
 
   <section class="hero">
-    <span class="eyebrow">SMART CRYPTO RISK MANAGEMENT</span>
-    <h1>Trade Smarter.<br>Risk Less.</h1>
-    <p>Take control of your trading decisions with position sizing, risk planning and performance tracking — all in one simple workspace.</p>
-    <a class="cta" href="#calculator">Calculate My Risk</a>
-    <a class="cta secondary" href="#journal">Explore Trade Journal</a>
-    <p style="font-size:12px;margin-top:18px">For Spot and Futures traders · No exchange connection required</p>
+    <span class="eyebrow" data-i18n="heroEyebrow">SMART CRYPTO RISK MANAGEMENT</span>
+    <h1 data-i18n="heroTitle">Trade Smarter. Risk Less.</h1>
+    <p data-i18n="heroDescription">Take control of your trading decisions with position sizing, risk planning and performance tracking — all in one simple workspace.</p>
+    <a class="cta" href="#calculator" data-i18n="calculateRisk">Calculate My Risk</a>
+    <a class="cta secondary" href="#journal" data-i18n="exploreJournal">Explore Trade Journal</a>
+    <p style="font-size:12px;margin-top:18px" data-i18n="traderTypes">For Spot and Futures traders · No exchange connection required</p>
   </section>
 
   <section class="features" aria-label="TradeGuard features">
     <article class="feature">
-      <h3>01 · Position Calculator</h3>
-      <p>Estimate position size, risk amount and required margin before entering a trade.</p>
+      <h3 data-i18n="calculatorFeature">01 · Position Calculator</h3>
+      <p data-i18n="calculatorDescription">Estimate position size, risk amount and required margin before entering a trade.</p>
     </article>
     <article class="feature">
-      <h3>02 · Trading Journal</h3>
-      <p>Record trades and review your results, wins, losses and cumulative performance.</p>
+      <h3 data-i18n="journalFeature">02 · Trading Journal</h3>
+      <p data-i18n="journalDescription">Record trades and review your results, wins, losses and cumulative performance.</p>
     </article>
     <article class="feature">
-      <h3>03 · Performance Insights</h3>
-      <p>Understand your trading patterns with statistics, charts and rule-based feedback.</p>
+      <h3 data-i18n="insightsFeature">03 · Performance Insights</h3>
+      <p data-i18n="insightsDescription">Understand your trading patterns with statistics, charts and rule-based feedback.</p>
     </article>
   </section>
 
   <div class="section-heading">
-    <h2>Build a more disciplined trading process</h2>
-    <p>Plan your risk. Record your decisions. Learn from your results.</p>
+    <h2 data-i18n="processTitle">Build a more disciplined trading process</h2>
+    <p data-i18n="processDescription">Plan your risk. Record your decisions. Learn from your results.</p>
   </div>
 
 
   <section class="grid" id="calculator">
     <div class="card">
-      <h2>Position Risk Calculator</h2>
-      <label>Account balance (USDT)</label>
+      <h2 data-i18n="calculatorTitle">Position Risk Calculator</h2>
+      <label data-i18n="balance">Account balance (USDT)</label>
       <input id="balance" type="number" value="1000" min="0">
-      <label>Risk per trade (%)</label>
+      <label data-i18n="risk">Risk per trade (%)</label>
       <input id="risk" type="number" value="1" min="0.01" max="100" step="0.01">
-      <label>Entry price</label>
+      <label data-i18n="entry">Entry price</label>
       <input id="entry" type="number" value="100" min="0">
-      <label>Stop-loss price</label>
+      <label data-i18n="stop">Stop-loss price</label>
       <input id="stop" type="number" value="98" min="0">
-      <label>Market type</label>
+      <label data-i18n="marketType">Market type</label>
       <select id="market">
-        <option value="spot">Spot</option>
-        <option value="futures">Futures</option>
+        <option value="spot" data-i18n="spot">Spot</option>
+        <option value="futures" data-i18n="futures">Futures</option>
       </select>
-      <label>Leverage (Futures)</label>
+      <label data-i18n="leverage">Leverage (Futures)</label>
       <input id="leverage" type="number" value="1" min="1" max="125">
-      <button onclick="calculate()">Calculate Position</button>
+      <button onclick="calculate()" data-i18n="calculatePosition">Calculate Position</button>
       <div id="result" class="result" aria-live="polite">
         Enter your trade details to calculate risk.
       </div>
     </div>
 
     <div class="card">
-      <h2>Risk Overview</h2>
-      <p class="muted">Your risk budget</p>
+      <h2 data-i18n="riskOverview">Risk Overview</h2>
+      <p class="muted" data-i18n="riskBudget">Your risk budget</p>
       <div class="stat" id="riskBudget">10.00 USDT</div>
-      <p class="muted">Maximum planned loss based on your inputs.</p>
+      <p class="muted" data-i18n="maximumLoss">Maximum planned loss based on your inputs.</p>
       <hr style="border-color:#27334e">
-      <h2>TradeGuard Coach</h2>
-      <p class="muted">A disciplined trade starts with a defined entry, stop-loss and risk limit.</p>
-      <p class="muted">Never risk money you cannot afford to lose.</p>
+      <h2 data-i18n="coach">TradeGuard Coach</h2>
+      <p class="muted" data-i18n="coachDescription">A disciplined trade starts with a defined entry, stop-loss and risk limit.</p>
+      <p class="muted" data-i18n="riskWarning">Never risk money you cannot afford to lose.</p>
     </div>
   </section>
 
 <section class="card" id="journal" style="margin-top:22px">
-  <h2>Trade Journal</h2>
-  <p class="muted">Record and review your trading performance.</p>
+  <h2 data-i18n="journalTitle">Trade Journal</h2>
+  <p class="muted" data-i18n="journalDescription">Record and review your trading performance.</p>
 
   <div class="grid">
     <div>
       <label>Market</label>
       <select id="jMarket">
-        <option value="Spot">Spot</option>
-        <option value="Futures">Futures</option>
+        <option value="Spot" data-i18n="spot">Spot</option>
+        <option value="Futures" data-i18n="futures">Futures</option>
       </select>
     </div>
     <div>
-      <label>Direction</label>
+      <label data-i18n="direction">Direction</label>
       <select id="jSide">
-        <option value="Long">Long</option>
-        <option value="Short">Short</option>
+        <option value="Long" data-i18n="long">Long</option>
+        <option value="Short" data-i18n="short">Short</option>
       </select>
     </div>
     <div>
-      <label>Entry price</label>
+      <label data-i18n="entry">Entry price</label>
       <input id="jEntry" type="number" min="0" step="any" placeholder="Entry price">
     </div>
     <div>
-      <label>Exit price</label>
+      <label data-i18n="exit">Exit price</label>
       <input id="jExit" type="number" min="0" step="any" placeholder="Exit price">
     </div>
     <div>
-      <label>Quantity</label>
+      <label data-i18n="quantity">Quantity</label>
       <input id="jQty" type="number" min="0" step="any" placeholder="Quantity">
     </div>
     <div>
-      <label>Total fees (USDT)</label>
+      <label data-i18n="fees">Total fees (USDT)</label>
       <input id="jFees" type="number" min="0" step="any" value="0">
     </div>
   </div>
 
-  <button id="jSave">Save Trade</button>
+  <button id="jSave" data-i18n="saveTrade">Save Trade</button>
   <div id="jMessage" class="result" aria-live="polite"></div>
 
-  <h2 style="margin-top:25px">Trade History</h2>
-  <label for="jPeriod">Performance period</label>
+  <h2 style="margin-top:25px" data-i18n="history">Trade History</h2>
+  <label for="jPeriod" data-i18n="period">Performance period</label>
   <select id="jPeriod">
-    <option value="all">All trades</option>
-    <option value="today">Today</option>
-    <option value="7">Last 7 days</option>
-    <option value="30">Last 30 days</option>
+    <option value="all" data-i18n="allTrades">All trades</option>
+    <option value="today" data-i18n="today">Today</option>
+    <option value="7" data-i18n="last7">Last 7 days</option>
+    <option value="30" data-i18n="last30">Last 30 days</option>
   </select>
-  <div id="jStats" class="grid"></div><h2 style="margin-top:25px">Performance Chart</h2><div id="jChart" class="card" style="padding:12px;overflow:hidden"></div><div id="jCoach" class="result"></div>
+  <div id="jStats" class="grid"></div><h2 style="margin-top:25px" data-i18n="chart">Performance Chart</h2><div id="jChart" class="card" style="padding:12px;overflow:hidden"></div><div id="jCoach" class="result"></div>
   <div id="jHistory" style="overflow-x:auto;margin-top:12px"></div>
 </section>
 
 
 <section class="pricing" id="pricing">
-  <h2>Simple Plans for Every Trader</h2>
-  <p class="pricing-intro">Start with the essential tools. Upgrade when you need more.</p>
+  <h2 data-i18n="pricingTitle">Simple Plans for Every Trader</h2>
+  <p class="pricing-intro" data-i18n="pricingDescription">Start with the essential tools. Upgrade when you need more.</p>
 
   <div class="pricing-grid">
     <div class="plan">
-      <span class="plan-label">AVAILABLE NOW</span>
-      <h3>Free</h3>
-      <div class="plan-price">$0 <span class="plan-note">/ forever</span></div>
+      <span class="plan-label" data-i18n="available">AVAILABLE NOW</span>
+      <h3 data-i18n="free">Free</h3>
+      <div class="plan-price">$0 <span class="plan-note" data-i18n="forever">/ forever</span></div>
       <ul>
-        <li>Position Risk Calculator</li>
-        <li>Spot and Futures support</li>
-        <li>Cloud Trade Journal</li>
-        <li>Trading Performance Statistics</li>
-        <li>Basic TradeGuard Coach</li>
+        <li data-i18n="riskCalculator">Position Risk Calculator</li>
+        <li data-i18n="spotFutures">Spot and Futures support</li>
+        <li data-i18n="cloudJournal">Cloud Trade Journal</li>
+        <li data-i18n="performanceStats">Trading Performance Statistics</li>
+        <li data-i18n="basicCoach">Basic TradeGuard Coach</li>
       </ul>
-      <p class="plan-note">Everything you need to build disciplined trading habits.</p>
+      <p class="plan-note" data-i18n="disciplinedHabits">Everything you need to build disciplined trading habits.</p>
     </div>
 
     <div class="plan pro">
-      <span class="plan-label">COMING SOON</span>
-      <h3>Pro</h3>
-      <div class="plan-price">Coming Soon</div>
+      <span class="plan-label" data-i18n="comingSoon">COMING SOON</span>
+      <h3 data-i18n="pro">Pro</h3>
+      <div class="plan-price" data-i18n="comingSoonPlan">Coming Soon</div>
       <ul>
-        <li>Advanced Performance Analytics</li>
-        <li>Trade History Export</li>
-        <li>Advanced Risk Insights</li>
-        <li>More Professional Tools</li>
+        <li data-i18n="advancedAnalytics">Advanced Performance Analytics</li>
+        <li data-i18n="historyExport">Trade History Export</li>
+        <li data-i18n="riskInsights">Advanced Risk Insights</li>
+        <li data-i18n="proTools">More Professional Tools</li>
       </ul>
-      <p class="plan-note">Planned features. Pricing and availability will be announced later. No payment is being collected now.</p>
+      <p class="plan-note" data-i18n="pricingNote">Planned features. Pricing and availability will be announced later. No payment is being collected now.</p>
     </div>
   </div>
 </section>
 
 </main>
-<footer>TradeGuard AI · Risk first. Trade smarter.</footer>
+<footer data-i18n="footer">TradeGuard AI · Risk first. Trade smarter.</footer>
 
 <script>
 function calculate(){
+  const t = key => window.tradeguardLanguage?.t(key) || key;
   const balance=Number(document.getElementById("balance").value);
   const risk=Number(document.getElementById("risk").value);
   const entry=Number(document.getElementById("entry").value);
@@ -231,7 +240,7 @@ function calculate(){
   if(![balance,risk,entry,stop,leverage].every(Number.isFinite) ||
      balance<=0 || risk<=0 || risk>100 || entry<=0 || stop<=0 ||
      entry===stop || leverage<1 || leverage>125){
-    result.textContent="Please enter valid positive values. Risk must be at most 100%.";
+    result.textContent=t("calcInvalid");
     return;
   }
 
@@ -243,15 +252,15 @@ function calculate(){
 
   document.getElementById("riskBudget").textContent=riskBudget.toFixed(2)+" USDT";
   result.innerHTML=
-    "Maximum planned loss: <b>"+riskBudget.toFixed(2)+" USDT</b><br>"+
-    "Position quantity: <b>"+quantity.toFixed(6)+"</b><br>"+
-    "Position value: <b>"+notional.toFixed(2)+" USDT</b><br>"+
-    "Estimated margin: <b>"+margin.toFixed(2)+" USDT</b><br>"+
-    "Stop distance: <b>"+priceDistance.toFixed(6)+"</b><br><br>"+
-    "<small>Estimate only. Fees, slippage, funding, contract rules and liquidation risk are not included. Actual loss may differ.</small>";
+    t("calcMaxLoss")+": <b>"+riskBudget.toFixed(2)+" USDT</b><br>"+
+    t("calcQuantity")+": <b>"+quantity.toFixed(6)+"</b><br>"+
+    t("calcValue")+": <b>"+notional.toFixed(2)+" USDT</b><br>"+
+    t("calcMargin")+": <b>"+margin.toFixed(2)+" USDT</b><br>"+
+    t("calcDistance")+": <b>"+priceDistance.toFixed(6)+"</b><br><br>"+
+    "<small>"+t("calcDisclaimer")+"</small>";
 }
-calculate();
 </script>
+<script src="js/i18n.js"></script>
 <script src="journal.js"></script>
 <script src="telegram-auth.js"></script>
 </body>
