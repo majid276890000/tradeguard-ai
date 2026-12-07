@@ -37,6 +37,21 @@ footer{text-align:center;color:#71809f;padding:35px}
 .section-heading p{color:#9ba8c4;line-height:1.6}
 @media(max-width:600px){.hero{padding:38px 17px}.hero h1{font-size:34px}header{padding:17px 5%}}
 
+
+.pricing{margin:28px 0;padding:28px 20px;border:1px solid #27334e;border-radius:20px;background:#10182a}
+.pricing h2,.pricing-intro{text-align:center}
+.pricing-intro{color:#aab8d1;line-height:1.7}
+.pricing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
+.plan{padding:24px;border:1px solid #34425e;border-radius:16px;background:#0b1220}
+.plan.pro{border-color:#3986a5}
+.plan h3{font-size:22px;margin:0 0 12px}
+.plan-price{font-size:29px;font-weight:800;margin:15px 0}
+.plan ul{padding-left:20px;line-height:2;color:#c5d0e3}
+.plan-note{color:#91a2bd;font-size:13px;line-height:1.6}
+.plan-label{display:inline-block;padding:5px 10px;border-radius:20px;background:#203047;color:#c5d9ef;font-size:12px}
+.plan.pro .plan-label{background:#123d4c;color:#8fe0f5}
+@media(max-width:600px){.pricing-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -163,6 +178,41 @@ footer{text-align:center;color:#71809f;padding:35px}
   </select>
   <div id="jStats" class="grid"></div><h2 style="margin-top:25px">Performance Chart</h2><div id="jChart" class="card" style="padding:12px;overflow:hidden"></div><div id="jCoach" class="result"></div>
   <div id="jHistory" style="overflow-x:auto;margin-top:12px"></div>
+</section>
+
+
+<section class="pricing" id="pricing">
+  <h2>Simple Plans for Every Trader</h2>
+  <p class="pricing-intro">Start with the essential tools. Upgrade when you need more.</p>
+
+  <div class="pricing-grid">
+    <div class="plan">
+      <span class="plan-label">AVAILABLE NOW</span>
+      <h3>Free</h3>
+      <div class="plan-price">$0 <span class="plan-note">/ forever</span></div>
+      <ul>
+        <li>Position Risk Calculator</li>
+        <li>Spot and Futures support</li>
+        <li>Cloud Trade Journal</li>
+        <li>Trading Performance Statistics</li>
+        <li>Basic TradeGuard Coach</li>
+      </ul>
+      <p class="plan-note">Everything you need to build disciplined trading habits.</p>
+    </div>
+
+    <div class="plan pro">
+      <span class="plan-label">COMING SOON</span>
+      <h3>Pro</h3>
+      <div class="plan-price">Coming Soon</div>
+      <ul>
+        <li>Advanced Performance Analytics</li>
+        <li>Trade History Export</li>
+        <li>Advanced Risk Insights</li>
+        <li>More Professional Tools</li>
+      </ul>
+      <p class="plan-note">Planned features. Pricing and availability will be announced later. No payment is being collected now.</p>
+    </div>
+  </div>
 </section>
 
 </main>
