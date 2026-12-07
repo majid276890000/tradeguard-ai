@@ -137,94 +137,116 @@
 
     const chronological = [...items].reverse();
     let running = 0;
+
     const points = chronological.map((trade, i) => {
       running += trade.pnl;
-      return { trade, index: i + 1, pnl: trade.pnl, cumulative: running };
+      return {
+        trade,
+        index: i + 1,
+        pnl: trade.pnl,
+        cumulative: running
+      };
     });
 
-    const values = points.map(p => p.cumulative);
-    const width = 700, height = 300;
-    const left = 55, right = 25, top = 35, bottom = 45;
-    const min = Math.min(0, ...values);
-    const max = Math.max(0, ...values);
-    const range = max - min || 1;
-
-    const x = i => left + (points.length === 1
-      ? (width-left-right)/2
-      : i * (width-left-right)/(points.length-1));
-    const y = value => top + (max-value)*(height-top-bottom)/range;
-
+    const width = 700, height = 320;
+    const left = 45, right = 20, top = 30, bottom = 48;
+    const plotWidth = width - left - right;
+    const plotHeight = height - top - bottom;
+    const maxAbs = Math.max(1, ...points.map(p => Math.abs(p.pnl)));
+    const zeroY = top + plotHeight / 2;
+    const scale = (plotHeight / 2 - 12) / maxAbs;
+    const slot = plotWidth / points.length;
+    const barWidth = Math.max(3, Math.min(34, slot * 0.62));
     const ns = "http://www.w3.org/2000/svg";
+
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.setAttribute("width", "100%");
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "Cumulative trading performance by trade");
+    svg.setAttribute("aria-label", "Profit and loss by trade");
 
     function addSvg(tag, attrs, content) {
       const el = document.createElementNS(ns, tag);
       Object.entries(attrs).forEach(([key, value]) =>
-        el.setAttribute(key, value));
+        el.setAttribute(key, value)
+      );
       if (content !== undefined) el.textContent = content;
       svg.appendChild(el);
       return el;
     }
 
-    addSvg("line", {
-      x1: left, x2: width-right,
-      y1: y(0), y2: y(0),
-      stroke: "#f5c76b", "stroke-width": 2,
-      "stroke-dasharray": "7 5"
-    });
-
     addSvg("text", {
-      x: width-right, y: Math.max(14, y(0)-9),
-      fill: "#f5c76b", "font-size": 12,
-      "text-anchor": "end", "font-weight": "bold"
-    }, `${t("breakEven")} · 0.00 USDT`);
-
-    addSvg("text", {
-      x: 5, y: 17, fill: "#9ba8c4", "font-size": 12
+      x: 5, y: 17,
+      fill: "#C2DDE5",
+      "font-size": 12
     }, "USDT");
 
-    const line = addSvg("polyline", {
-      points: points.map((p,i) => `${x(i)},${y(p.cumulative)}`).join(" "),
-      fill: "none", stroke: "#64e5bd", "stroke-width": 3,
-      "stroke-linecap": "round", "stroke-linejoin": "round"
+    addSvg("line", {
+      x1: left,
+      x2: width - right,
+      y1: zeroY,
+      y2: zeroY,
+      stroke: "#C2DDE5",
+      "stroke-width": 1.5,
+      "stroke-dasharray": "5 4",
+      opacity: 0.8
     });
 
     points.forEach((point, i) => {
-      const color = point.pnl > 0 ? "#64e5bd" :
-                    point.pnl < 0 ? "#ef7777" : "#9ba8c4";
+      const centerX = left + slot * (i + 0.5);
+      const barHeight = Math.abs(point.pnl) * scale;
+      const color = point.pnl > 0 ? "#35FF78" :
+                    point.pnl < 0 ? "#FF405B" : "#C2DDE5";
+      const barY = point.pnl >= 0 ? zeroY - barHeight : zeroY;
 
-      addSvg("circle", {
-        cx: x(i), cy: y(point.cumulative), r: 7,
-        fill: color, stroke: "#151d32", "stroke-width": 2
+      const rect = addSvg("rect", {
+        x: centerX - barWidth / 2,
+        y: barY,
+        width: barWidth,
+        height: Math.max(2, barHeight),
+        rx: 3,
+        fill: color,
+        opacity: 0.9
       });
 
-      addSvg("text", {
-        x: x(i), y: y(point.cumulative) - 13,
-        fill: color, "font-size": 12,
-        "text-anchor": "middle", "font-weight": "bold"
-      }, `#${point.index}`);
+      const title = document.createElementNS(ns, "title");
+      title.textContent =
+        `Trade #${point.index}: ${point.pnl.toFixed(2)} USDT`;
+      rect.appendChild(title);
 
       addSvg("text", {
-        x: x(i), y: height - 12,
-        fill: "#9ba8c4", "font-size": 11,
+        x: centerX,
+        y: height - 13,
+        fill: "#C2DDE5",
+        "font-size": 11,
         "text-anchor": "middle"
-      }, `${t("trade")} ${point.index}`);
+      }, `#${point.index}`);
+
+      if (points.length <= 12) {
+        const labelY = point.pnl >= 0
+          ? Math.max(top + 12, barY - 6)
+          : Math.min(height - bottom + 5, barY + barHeight + 14);
+
+        addSvg("text", {
+          x: centerX,
+          y: labelY,
+          fill: color,
+          "font-size": 10,
+          "text-anchor": "middle"
+        }, `${point.pnl > 0 ? "+" : ""}${point.pnl.toFixed(1)}`);
+      }
     });
 
     container.appendChild(svg);
 
     const legend = document.createElement("div");
     legend.style.cssText =
-      "display:flex;gap:16px;flex-wrap:wrap;margin:8px 0;color:#9ba8c4;font-size:13px";
+      "display:flex;gap:16px;flex-wrap:wrap;margin:8px 0;color:#C2DDE5;font-size:13px";
 
     [
-      ["#64e5bd", t("winningTrade")],
-      ["#ef7777", t("losingTrade")],
-      ["#9ba8c4", t("breakEven")]
+      ["#35FF78", t("winningTrade")],
+      ["#FF405B", t("losingTrade")],
+      ["#C2DDE5", t("breakEven")]
     ].forEach(([color, label]) => {
       const item = document.createElement("span");
       item.textContent = "● " + label;
@@ -236,14 +258,18 @@
 
     points.forEach(point => {
       const item = document.createElement("p");
-      item.style.cssText = "margin:7px 0;color:#b9c5dc;font-size:13px";
+      item.style.cssText =
+        "margin:7px 0;color:#F1FAFC;font-size:13px";
       item.textContent =
         `Trade #${point.index}: ${point.pnl > 0 ? "+" : ""}${point.pnl.toFixed(2)} USDT · Cumulative: ${point.cumulative.toFixed(2)} USDT`;
       container.appendChild(item);
     });
 
-    const summary = addText(container, "p",
-      `${t("cumulativePnl")}: ${running.toFixed(2)} USDT · ${points.length} ${t("trade")}`);
+    const summary = addText(
+      container,
+      "p",
+      `${t("cumulativePnl")}: ${running.toFixed(2)} USDT · ${points.length} ${t("trade")}`
+    );
     summary.className = "muted";
   }
 

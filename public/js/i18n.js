@@ -1,6 +1,11 @@
 (() => {
   const translations = {
     en: {
+      navHome: "Home",
+      navCalculator: "Calculator",
+      navJournal: "Journal",
+      navInsights: "Analysis",
+      navSettings: "Settings",
       appName: "TradeGuard AI",
       telegramChecking: "Checking Telegram...",
       language: "Language",
@@ -135,6 +140,11 @@
       footer: "TradeGuard AI · Risk first. Trade smarter."
     },
     fa: {
+      navHome: "خانه",
+      navCalculator: "محاسبه‌گر",
+      navJournal: "ژورنال",
+      navInsights: "تحلیل",
+      navSettings: "تنظیمات",
       appName: "TradeGuard AI",
       telegramChecking: "در حال بررسی تلگرام...",
       language: "زبان",

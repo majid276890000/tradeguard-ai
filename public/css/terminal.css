@@ -218,3 +218,192 @@ html[dir="rtl"] .header-tools {
     font-size: 11px;
   }
 }
+
+/* TradeGuard mobile app layout */
+:root {
+  --tg-ocean: #28647A;
+  --tg-panel: #34788A;
+  --tg-panel-deep: #20566B;
+  --tg-nav: #194B60;
+  --tg-green: #35FF78;
+  --tg-red: #FF405B;
+  --tg-text: #F1FAFC;
+  --tg-muted: #C2DDE5;
+}
+
+html, body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--tg-ocean) !important;
+  color: var(--tg-text) !important;
+  padding-bottom: 88px;
+}
+
+header {
+  background: var(--tg-nav) !important;
+  border-bottom: 1px solid rgba(255,255,255,.16) !important;
+}
+
+.logo {
+  color: var(--tg-green) !important;
+}
+
+.app-main {
+  max-width: 900px;
+  margin: 18px auto 28px !important;
+  padding: 0 14px !important;
+}
+
+.app-view {
+  display: none;
+  animation: tg-view-in .2s ease-out;
+}
+
+.app-view.active {
+  display: block;
+}
+
+@keyframes tg-view-in {
+  from { opacity: .65; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.app-view > .card,
+.app-view .card,
+.app-view .feature,
+.app-view .plan,
+.app-view .pricing {
+  background: var(--tg-panel) !important;
+  color: var(--tg-text) !important;
+  border: 1px solid rgba(225,248,255,.2) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 8px 22px rgba(8,35,48,.12);
+}
+
+.app-view h1,
+.app-view h2,
+.app-view h3,
+.app-view p,
+.app-view label,
+.app-view li {
+  color: var(--tg-text);
+}
+
+.app-view .muted,
+.app-view .feature p,
+.app-view .hero p,
+.app-view .plan-note,
+.app-view .pricing-intro {
+  color: var(--tg-muted) !important;
+}
+
+.hero {
+  background: var(--tg-panel-deep) !important;
+  border-color: rgba(255,255,255,.18) !important;
+  border-radius: 20px !important;
+}
+
+.eyebrow {
+  color: var(--tg-green) !important;
+  border-color: var(--tg-green) !important;
+}
+
+.feature h3,
+.stat {
+  color: var(--tg-green) !important;
+}
+
+input, select {
+  background: var(--tg-panel-deep) !important;
+  color: white !important;
+  border: 1px solid rgba(230,250,255,.28) !important;
+}
+
+button, .cta {
+  background: var(--tg-green) !important;
+  color: #123C35 !important;
+}
+
+.cta.secondary {
+  background: transparent !important;
+  color: var(--tg-green) !important;
+}
+
+.result {
+  background: var(--tg-panel-deep) !important;
+  color: var(--tg-text) !important;
+}
+
+.bottom-nav {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  padding: 8px 5px calc(8px + env(safe-area-inset-bottom));
+  background: var(--tg-nav);
+  border-top: 1px solid rgba(255,255,255,.2);
+  box-shadow: 0 -5px 20px rgba(5,25,36,.2);
+}
+
+.bottom-nav .nav-item {
+  min-width: 0;
+  min-height: 58px;
+  padding: 5px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: transparent !important;
+  color: #D5EAF0 !important;
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bottom-nav .nav-item.active {
+  color: var(--tg-green) !important;
+  background: rgba(255,255,255,.1) !important;
+}
+
+.nav-icon {
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+#jStats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#jChart {
+  background: var(--tg-panel-deep) !important;
+}
+
+#jHistory table {
+  color: var(--tg-text);
+}
+
+#jHistory th, #jHistory td {
+  border-color: rgba(255,255,255,.18) !important;
+}
+
+@media (min-width: 700px) {
+  #jStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .bottom-nav .nav-item {
+    font-size: 10px;
+  }
+  .nav-icon {
+    font-size: 19px;
+  }
+}
