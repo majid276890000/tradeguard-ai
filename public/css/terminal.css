@@ -407,3 +407,52 @@ button, .cta {
     font-size: 19px;
   }
 }
+
+
+/* Centered brand header */
+header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.brand-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.brand-logo {
+  display: block;
+  width: 150px;
+  height: 90px;
+  object-fit: contain;
+}
+
+.brand-stack .logo {
+  font-size: 23px;
+  font-weight: 700;
+  text-align: center;
+}
+
+header .header-tools {
+  width: 100%;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .brand-logo {
+    width: 125px;
+    height: 75px;
+  }
+
+  header .header-tools {
+    justify-content: center;
+    gap: 9px;
+  }
+}

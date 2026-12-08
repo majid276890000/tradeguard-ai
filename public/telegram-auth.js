@@ -25,6 +25,8 @@
 
       if (data.permanent && data.active) {
         show("telegramConnectedLifetime");
+      } else if (data.active && data.plan === "pro") {
+        show("telegramConnectedPro");
       } else {
         show("telegramConnectedFree");
       }

@@ -120,6 +120,7 @@
 ,
 
       telegramConnectedLifetime: "Connected to Telegram ✓ | Lifetime Premium",
+      telegramConnectedPro: "Connected to Telegram ✓ | Pro Plan",
       telegramConnectedFree: "Connected to Telegram ✓ | Free Plan",
       telegramConnected: "Connected to Telegram ✓",
       telegramOpenInside: "Open inside Telegram",
@@ -259,6 +260,7 @@
 ,
 
       telegramConnectedLifetime: "اتصال به تلگرام برقرار است ✓ | اشتراک دائمی",
+      telegramConnectedPro: "اتصال به تلگرام برقرار است ✓ | اشتراک حرفه‌ای",
       telegramConnectedFree: "اتصال به تلگرام برقرار است ✓ | پلن رایگان",
       telegramConnected: "اتصال به تلگرام برقرار است ✓",
       telegramOpenInside: "برنامه را داخل تلگرام باز کن",
