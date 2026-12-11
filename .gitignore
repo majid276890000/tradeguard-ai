@@ -4,3 +4,7 @@ node_modules/
 .DS_Store
 server.js.backup
 backups/
+
+# Local backup files
+*.backup
+*.pre-wallet-events

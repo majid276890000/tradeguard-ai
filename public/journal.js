@@ -419,6 +419,7 @@
     const fees = Number($("jFees").value);
 
     if (![entry,exit,qty,fees].every(Number.isFinite) ||
+        ![entry,exit,qty,fees].every(value => Math.abs(value) < 1e18) ||
         entry <= 0 || exit <= 0 || qty <= 0 || fees < 0) {
       $("jMessage").textContent = t("invalidTrade");
       return;
@@ -426,6 +427,11 @@
 
     const gross = (exit-entry)*qty*(side === "Long" ? 1 : -1);
     const pnl = gross-fees;
+
+    if (!Number.isFinite(pnl) || Math.abs(pnl) >= 1e18) {
+      $("jMessage").textContent = t("invalidTrade");
+      return;
+    }
 
     const trade = {
       id: Date.now().toString()+Math.random().toString(16).slice(2),

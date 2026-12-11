@@ -1,0 +1,176 @@
+  function invalidateWallet(reason) {
+    walletRevision++;
+    walletVerified = false;
+    verifiedWalletAddress = null;
+
+    const submit = container?.querySelector("#paymentForm button[type='submit']");
+    const status = container?.querySelector("#walletConnectionStatus");
+    const connect = container?.querySelector("#connectTronLink");
+
+    if (submit) submit.disabled = true;
+
+    if (status) {
+      status.textContent = reason;
+      delete status.dataset.type;
+    }
+
+    if (connect) {
+      connect.disabled = busy;
+      connect.textContent = t(
+        "Connect and verify TronLink",
+        "اتصال و تأیید کیف پول ترون‌لینک"
+      );
+    }
+  }
+
+  function watchWallet(provider) {
+    if (!provider || typeof provider.on !== "function" ||
+        observedProvider === provider) return;
+
+    observedProvider = provider;
+
+    provider.on("accountsChanged", (accounts) => {
+      const currentAddress =
+        Array.isArray(accounts) && accounts.length ? accounts[0] : null;
+
+      const expectedAddress = connectingAddress || verifiedWalletAddress;
+      if (!currentAddress || (expectedAddress && currentAddress !== expectedAddress)) {
+        invalidateWallet(t(
+          "Wallet account changed. Reconnect and verify the registered wallet.",
+          "حساب کیف پول تغییر کرد. کیف پول ثبت‌شده را دوباره متصل و تأیید کن."
+        ));
+      }
+    });
+
+    provider.on("chainChanged", () => {
+      invalidateWallet(t(
+        "Network changed. Reconnect and verify your wallet again.",
+        "شبکه تغییر کرد. کیف پول را دوباره متصل و تأیید کن."
+      ));
+    });
+
+    provider.on("disconnect", () => {
+      invalidateWallet(t(
+        "Wallet disconnected. Reconnect and verify it again.",
+        "کیف پول قطع شد. دوباره آن را متصل و تأیید کن."
+      ));
+    });
+  }
+
+  function assertWalletUnchanged(provider, address, revision) {
+    if (
+      walletRevision !== revision ||
+      provider?.tronWeb?.defaultAddress?.base58 !== address
+    ) {
+      throw new Error(t(
+        "Wallet account or network changed. Please reconnect and verify again.",
+        "حساب کیف پول یا شبکه تغییر کرده است. دوباره متصل و تأیید کن."
+      ));
+    }
+  }
+
+  async function connectWallet() {
+    if (busy) return;
+
+    const button = container.querySelector("#connectTronLink");
+    const submit = container.querySelector("#paymentForm button[type='submit']");
+    const status = container.querySelector("#walletConnectionStatus");
+
+    busy = true;
+    walletVerified = false;
+    verifiedWalletAddress = null;
+    connectingAddress = null;
+    submit.disabled = true;
+    button.disabled = true;
+    let provider;
+
+    try {
+      provider = window.tron;
+
+      if (!provider || typeof provider.request !== "function") {
+        throw new Error(
+          t(
+            "TronLink was not detected. Open this app in the TronLink browser.",
+            "ترون‌لینک شناسایی نشد. برنامه را در مرورگر ترون‌لینک باز کن."
+          )
+        );
+      }
+
+      watchWallet(provider);
+
+      const accounts = await provider.request({
+        method: "eth_requestAccounts"
+      });
+
+      if (!Array.isArray(accounts) || !accounts[0]) {
+        throw new Error(t("No wallet account was authorized.", "هیچ حساب کیف پولی تأیید نشد."));
+      }
+
+      const tronWeb = provider.tronWeb;
+
+      if (!tronWeb || !tronWeb.trx ||
+          typeof tronWeb.trx.signMessageV2 !== "function") {
+        throw new Error(t("TronLink is not ready. Unlock it and try again.", "ترون‌لینک آماده نیست. آن را باز و دوباره تلاش کن."));
+      }
+
+      const address = accounts[0];
+      connectingAddress = address;
+      const attemptRevision = walletRevision;
+      assertWalletUnchanged(provider, address, attemptRevision);
+
+      if (tronWeb.defaultAddress?.base58 !== address) {
+        throw new Error(t("Wallet account could not be confirmed.", "حساب کیف پول قابل تأیید نیست."));
+      }
+
+      const challenge = await api("/api/wallet/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address })
+      });
+      assertWalletUnchanged(provider, address, attemptRevision);
+
+      const signature = await tronWeb.trx.signMessageV2(challenge.message);
+      assertWalletUnchanged(provider, address, attemptRevision);
+
+      const result = await api("/api/wallet/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challengeId: challenge.challengeId,
+          signature
+        })
+      });
+
+      assertWalletUnchanged(provider, address, attemptRevision);
+      if (result.walletAddress !== address) {
+        throw new Error(t(
+          "Verified wallet does not match the connected account.",
+          "کیف پول تأییدشده با حساب متصل‌شده مطابقت ندارد."
+        ));
+      }
+
+      walletVerified = true;
+      verifiedWalletAddress = result.walletAddress;
+      status.textContent = t(
+        "Verified wallet: " + result.walletAddress,
+        "کیف پول تأییدشده: " + result.walletAddress
+      );
+      status.dataset.type = "success";
+      submit.disabled = false;
+      button.textContent = t("Wallet verified", "کیف پول تأیید شد");
+      message(
+        t("Wallet ownership verified successfully.", "مالکیت کیف پول با موفقیت تأیید شد."),
+        "success"
+      );
+    } catch (error) {
+      message(error.message || t("Wallet verification failed.", "تأیید کیف پول ناموفق بود."), "error");
+    } finally {
+      busy = false;
+      connectingAddress = null;
+      const alreadyVerified =
+        walletVerified &&
+        verifiedWalletAddress &&
+        provider?.tronWeb?.defaultAddress?.base58 === verifiedWalletAddress;
+      button.disabled = Boolean(alreadyVerified);
+    }
+  }
