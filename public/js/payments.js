@@ -45,7 +45,7 @@
   }
 
   function renderShell() {
-    const pro = document.querySelector(".plan.pro");
+    const pro = document.getElementById("walletSettings");
     if (!pro || document.getElementById("paymentPanel")) return;
 
     const panel = element("div", "", "");
@@ -54,7 +54,9 @@
 
     const heading = element("h3", t("Upgrade to Pro", "ارتقا به اشتراک حرفه‌ای"));
     const price = element("p", t("20 USDT · 90 days", "۲۰ تتر · ۹۰ روز"));
+    price.id = "paymentPrice";
     const network = element("p", t("Network: TRON (TRC20)", "شبکه: ترون (TRC20)"));
+    network.id = "paymentNetwork";
     const instructions = element(
       "p",
       t(
@@ -62,11 +64,14 @@
         "دقیقاً ۲۰ تتر به این آدرس ارسال کن. پس از تأیید انتقال، شناسه تراکنش (TXID) را ثبت کن."
       )
     );
+    instructions.id = "paymentInstructions";
 
     const walletLabel = element("label", t("Payment wallet address", "آدرس کیف پول پرداخت"));
+    walletLabel.id = "paymentWalletLabel";
     walletLabel.htmlFor = "paymentWallet";
 
     const walletRow = element("div");
+    walletRow.id = "paymentWalletRow";
     walletRow.style.cssText = "display:flex;gap:8px;align-items:stretch;flex-wrap:wrap";
 
     const wallet = element("input");
@@ -98,6 +103,7 @@
       )
     );
     warning.className = "muted";
+    warning.id = "paymentWarning";
 
     const form = element("form");
     form.id = "paymentForm";
@@ -132,6 +138,7 @@
 
     const historyTitle = element("h3", t("Payment history", "تاریخچه پرداخت"));
     historyTitle.style.marginTop = "22px";
+    historyTitle.id = "paymentHistoryTitle";
 
     const history = element("div");
     history.id = "paymentHistory";
@@ -470,10 +477,39 @@
       const subscription = await api("/api/subscription/status");
 
       if (subscription.permanent && subscription.active) {
-        container.replaceChildren(
-          element("h3", t("Lifetime access", "دسترسی دائمی")),
-          element("p", t("Your owner account has lifetime Pro access.", "حساب مالک دارای دسترسی دائمی حرفه‌ای است."))
+        const account = await api("/api/me");
+        const walletStatus = container.querySelector("#walletConnectionStatus");
+        const connectButton = container.querySelector("#connectTronLink");
+        const provider = window.tron;
+        watchWallet(provider);
+
+        const activeAddress = provider?.tronWeb?.defaultAddress?.base58;
+        walletVerified = Boolean(
+          account.wallet?.connected &&
+          activeAddress &&
+          activeAddress === account.wallet.address
         );
+        verifiedWalletAddress = walletVerified ? account.wallet.address : null;
+
+        walletStatus.textContent = walletVerified
+          ? t("Verified wallet: " + account.wallet.address, "کیف پول تأییدشده: " + account.wallet.address)
+          : t("Wallet not verified. Connect and verify TronLink.", "کیف پول تأیید نشده است. ترون‌لینک را متصل و تأیید کن.");
+
+        connectButton.disabled = walletVerified;
+        if (walletVerified) {
+          connectButton.textContent = t("Wallet already verified", "کیف پول قبلاً تأیید شده است");
+        }
+
+        container.querySelectorAll(
+          "#paymentPrice, #paymentNetwork, #paymentInstructions, #paymentWalletLabel, #paymentWalletRow, #paymentWarning, #paymentForm, #paymentHistoryTitle, #paymentHistory"
+        ).forEach(node => node.hidden = true);
+
+        container.querySelector("h3").textContent = t("Lifetime access", "دسترسی دائمی");
+        const note = element("p", t(
+          "Your owner account has lifetime Pro access.",
+          "حساب مالک دارای دسترسی دائمی حرفه‌ای است."
+        ));
+        container.insertBefore(note, walletStatus);
         return;
       }
 

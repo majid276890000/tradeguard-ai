@@ -49,6 +49,16 @@
 
   settings.appendChild(pricing);
 
+  const walletSettings = document.createElement("section");
+  walletSettings.id = "walletSettings";
+  walletSettings.className = "card";
+  walletSettings.style.marginTop = "18px";
+  const walletTitle = document.createElement("h2");
+  walletTitle.textContent = window.tradeguardLanguage?.t("navWallet") || "My Wallet";
+  walletTitle.dataset.i18n = "navWallet";
+  walletSettings.appendChild(walletTitle);
+  settings.appendChild(walletSettings);
+
   const insightHeading = insights.querySelector("h2");
   if (insightHeading) insightHeading.dataset.i18n = "navInsights";
 
