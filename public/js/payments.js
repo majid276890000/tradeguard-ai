@@ -496,20 +496,29 @@
           : t("Wallet not verified. Connect and verify TronLink.", "کیف پول تأیید نشده است. ترون‌لینک را متصل و تأیید کن.");
 
         connectButton.disabled = walletVerified;
-        if (walletVerified) {
-          connectButton.textContent = t("Wallet already verified", "کیف پول قبلاً تأیید شده است");
-        }
+        connectButton.textContent = walletVerified
+          ? t("Wallet already verified", "کیف پول قبلاً تأیید شده است")
+          : t("Connect and verify TronLink", "اتصال و تأیید کیف پول ترون‌لینک");
 
         container.querySelectorAll(
           "#paymentPrice, #paymentNetwork, #paymentInstructions, #paymentWalletLabel, #paymentWalletRow, #paymentWarning, #paymentForm, #paymentHistoryTitle, #paymentHistory"
-        ).forEach(node => node.hidden = true);
+        ).forEach(node => {
+          node.hidden = true;
+          node.style.display = "none";
+        });
 
         container.querySelector("h3").textContent = t("Lifetime access", "دسترسی دائمی");
-        const note = element("p", t(
+
+        let note = container.querySelector("#ownerLifetimeNote");
+        if (!note) {
+          note = element("p");
+          note.id = "ownerLifetimeNote";
+          container.insertBefore(note, walletStatus);
+        }
+        note.textContent = t(
           "Your owner account has lifetime Pro access.",
           "حساب مالک دارای دسترسی دائمی حرفه‌ای است."
-        ));
-        container.insertBefore(note, walletStatus);
+        );
         return;
       }
 
