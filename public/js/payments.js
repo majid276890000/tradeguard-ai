@@ -46,7 +46,13 @@
 
   function renderShell() {
     const pro = document.getElementById("walletSettings");
-    if (!pro || document.getElementById("paymentPanel")) return;
+    if (!pro) return;
+
+    const existingPanel = document.getElementById("paymentPanel");
+    if (existingPanel) {
+      container = existingPanel;
+      return;
+    }
 
     const panel = element("div", "", "");
     panel.id = "paymentPanel";
