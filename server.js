@@ -328,6 +328,15 @@ const walletLimiter = rateLimit({
   message: { error: "Too many wallet verification attempts. Please try again later." }
 });
 
+const walletCallbackLimiter = rateLimit({
+  keyGenerator: rateLimitKeyGenerator,
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many wallet callback attempts. Please try again later." }
+});
+
 const paymentLimiter = rateLimit({
   keyGenerator: rateLimitKeyGenerator,
   windowMs: 15 * 60 * 1000,
@@ -498,6 +507,148 @@ app.post("/api/wallet/challenge", requireAuth, walletLimiter, async (req, res) =
   } catch (error) {
     console.error("Wallet challenge creation failed:", error.message);
     return res.status(500).json({ error: "Could not create wallet challenge" });
+  }
+});
+
+
+// Receive the signed ownership challenge from TronLink DeepLink.
+app.post("/api/wallet/tronlink-callback", walletCallbackLimiter, async (req, res) => {
+  const actionId = typeof req.body?.actionId === "string"
+    ? req.body.actionId.trim()
+    : "";
+  const code = req.body?.code;
+  const callbackId = req.body?.id;
+  const callbackMessage = typeof req.body?.message === "string"
+    ? req.body.message.trim()
+    : "";
+  const signature = typeof req.body?.signedData === "string"
+    ? req.body.signedData.trim()
+    : "";
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(actionId)) {
+    return res.status(400).json({ error: "Invalid action ID" });
+  }
+
+  if (!Number.isSafeInteger(callbackId) || !callbackMessage) {
+    return res.status(400).json({ error: "Invalid TronLink callback fields" });
+  }
+
+  if (code !== 0) {
+    return res.status(400).json({ error: "TronLink signing was not completed" });
+  }
+
+  if (!/^(0x)?[a-fA-F0-9]{130}$/.test(signature)) {
+    return res.status(400).json({ error: "Invalid signature format" });
+  }
+
+  let client;
+
+  try {
+    client = await pool.connect();
+    await client.query("BEGIN");
+
+    const result = await client.query(
+      "SELECT id, user_id, wallet_address, message, expires_at, consumed_at " +
+      "FROM wallet_challenges WHERE id = $1 FOR UPDATE",
+      [actionId]
+    );
+    const challenge = result.rows[0];
+
+    if (!challenge) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Challenge not found" });
+    }
+
+    if (challenge.consumed_at) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Challenge has already been used" });
+    }
+
+    if (new Date(challenge.expires_at).getTime() <= Date.now()) {
+      await client.query("ROLLBACK");
+      return res.status(410).json({ error: "Challenge has expired" });
+    }
+
+    let recoveredAddress;
+    try {
+      recoveredAddress = await tronWeb.trx.verifyMessageV2(
+        challenge.message,
+        signature
+      );
+    } catch {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Wallet signature verification failed" });
+    }
+
+    if (
+      typeof recoveredAddress !== "string" ||
+      recoveredAddress !== challenge.wallet_address
+    ) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({
+        error: "Signature does not match the requested wallet"
+      });
+    }
+
+    const existing = await client.query(
+      "SELECT wallet_address FROM user_wallets WHERE user_id = $1 FOR UPDATE",
+      [challenge.user_id]
+    );
+
+    if (
+      existing.rows[0] &&
+      existing.rows[0].wallet_address !== challenge.wallet_address
+    ) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        error: "A different wallet is already linked to this account"
+      });
+    }
+
+    if (existing.rows[0]) {
+      await client.query(
+        "UPDATE user_wallets SET verified_at = NOW() WHERE user_id = $1",
+        [challenge.user_id]
+      );
+    } else {
+      await client.query(
+        "INSERT INTO user_wallets (user_id, wallet_address) VALUES ($1, $2)",
+        [challenge.user_id, challenge.wallet_address]
+      );
+    }
+
+    const consumed = await client.query(
+      "UPDATE wallet_challenges SET consumed_at = NOW() " +
+      "WHERE id = $1 AND consumed_at IS NULL",
+      [actionId]
+    );
+
+    if (consumed.rowCount !== 1) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Challenge could not be consumed" });
+    }
+
+    await client.query("COMMIT");
+    return res.json({
+      success: true,
+      verified: true,
+      walletAddress: challenge.wallet_address
+    });
+  } catch (error) {
+    if (client) {
+      try { await client.query("ROLLBACK"); } catch {}
+    }
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        error: "This wallet is already linked to another account"
+      });
+    }
+
+    console.error("TronLink callback verification failed:", error.message);
+    return res.status(500).json({ error: "Could not verify TronLink callback" });
+  } finally {
+    if (client) client.release();
   }
 });
 

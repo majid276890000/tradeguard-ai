@@ -112,9 +112,10 @@ pool.connect = async () => ({
 
     if (query.startsWith("SELECT id, user_id, wallet_address")) {
       const challenge = challenges.get(params[0]);
-      const row = challenge && challenge.user_id === String(params[1])
-        ? challenge
-        : null;
+      const callbackLookup = query.includes("WHERE id = $1 FOR UPDATE");
+      const row = challenge && (
+        callbackLookup || challenge.user_id === String(params[1])
+      ) ? challenge : null;
       return { rows: row ? [{ ...row }] : [], rowCount: row ? 1 : 0 };
     }
 
@@ -137,7 +138,12 @@ pool.connect = async () => ({
 
     if (query.startsWith("UPDATE wallet_challenges")) {
       const challenge = challenges.get(params[0]);
-      if (!challenge || challenge.user_id !== String(params[1]) || challenge.consumed_at) {
+      const hasUserId = params.length > 1;
+      if (
+        !challenge ||
+        (hasUserId && challenge.user_id !== String(params[1])) ||
+        challenge.consumed_at
+      ) {
         return { rows: [], rowCount: 0 };
       }
       challenge.consumed_at = new Date();
@@ -172,6 +178,146 @@ after(async () => {
   pool.query = originalQuery;
   pool.connect = originalConnect;
   tronWeb.trx.verifyMessageV2 = originalVerify;
+});
+
+
+test("TronLink callback verifies and links a wallet without a session token", async () => {
+  const address = makeAddress();
+  const id = seedChallenge(1, address);
+  verifyAddress = address;
+
+  const response = await fetch(baseUrl + "/api/wallet/tronlink-callback", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      actionId: id,
+      code: 0,
+      id: 2001871012,
+      message: "success",
+      signedData: "a".repeat(130)
+    })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.verified, true);
+  assert.equal(data.walletAddress, address);
+  assert.equal(wallets.get("1"), address);
+  assert.ok(challenges.get(id).consumed_at);
+});
+
+test("TronLink callback rejects missing id or message", async () => {
+  const address = makeAddress();
+
+  for (const payload of [
+    { code: 0, message: "success", signedData: "a".repeat(130) },
+    { code: 0, id: 2001871012, signedData: "a".repeat(130) }
+  ]) {
+    const challengeId = seedChallenge(1, address);
+    const response = await fetch(baseUrl + "/api/wallet/tronlink-callback", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ actionId: challengeId, ...payload })
+    });
+
+    assert.equal(response.status, 400);
+    assert.equal(wallets.has("1"), false);
+  }
+});
+
+test("TronLink callback rejects failed codes and invalid signatures", async () => {
+  const address = makeAddress();
+  const failedId = seedChallenge(1, address);
+
+  const failed = await fetch(baseUrl + "/api/wallet/tronlink-callback", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      actionId: failedId,
+      code: 1,
+      id: 2001871012,
+      message: "failed",
+      signedData: "a".repeat(130)
+    })
+  });
+  assert.equal(failed.status, 400);
+  assert.equal(wallets.has("1"), false);
+
+  const invalidId = seedChallenge(1, address);
+  const invalid = await fetch(baseUrl + "/api/wallet/tronlink-callback", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      actionId: invalidId,
+      code: 0,
+      id: 2001871012,
+      message: "success",
+      signedData: "invalid"
+    })
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(wallets.has("1"), false);
+});
+
+test("TronLink callback rejects expired challenges, mismatches and replay", async () => {
+  const address = makeAddress();
+  const expiredId = seedChallenge(1, address, {
+    expiresAt: new Date(Date.now() - 1000)
+  });
+
+  const expired = await fetch(baseUrl + "/api/wallet/tronlink-callback", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      actionId: expiredId,
+      code: 0,
+      id: 2001871012,
+      message: "success",
+      signedData: "a".repeat(130)
+    })
+  });
+  assert.equal(expired.status, 410);
+
+  const mismatchId = seedChallenge(1, address);
+  verifyAddress = makeAddress(0x22);
+
+  const mismatch = await fetch(baseUrl + "/api/wallet/tronlink-callback", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      actionId: mismatchId,
+      code: 0,
+      id: 2001871012,
+      message: "success",
+      signedData: "a".repeat(130)
+    })
+  });
+  assert.equal(mismatch.status, 403);
+  assert.equal(wallets.has("1"), false);
+
+  verifyAddress = address;
+  const validId = seedChallenge(1, address);
+  const payload = {
+    actionId: validId,
+    code: 0,
+    id: 2001871012,
+    message: "success",
+    signedData: "a".repeat(130)
+  };
+
+  const first = await fetch(baseUrl + "/api/wallet/tronlink-callback", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  assert.equal(first.status, 200);
+
+  const replay = await fetch(baseUrl + "/api/wallet/tronlink-callback", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  assert.equal(replay.status, 409);
 });
 
 test("rejects unauthenticated and invalid wallet challenge requests", async () => {

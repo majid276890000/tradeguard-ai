@@ -143,6 +143,17 @@
     const history = element("div");
     history.id = "paymentHistory";
 
+    const walletInputLabel = element("label", t("Your TRON wallet address", "آدرس کیف پول ترون شما"));
+    walletInputLabel.htmlFor = "walletAddressInput";
+    const walletAddressInput = element("input");
+    walletAddressInput.id = "walletAddressInput";
+    walletAddressInput.type = "text";
+    walletAddressInput.dir = "ltr";
+    walletAddressInput.autocomplete = "off";
+    walletAddressInput.spellcheck = false;
+    walletAddressInput.placeholder = "T...";
+    walletAddressInput.style.cssText = "width:100%;margin-bottom:10px";
+
     const walletStatus = element(
       "p",
       t("Wallet not verified", "کیف پول تأیید نشده است")
@@ -164,7 +175,7 @@
     panel.append(
       heading, price, network, instructions,
       walletLabel, walletRow, warning,
-      walletStatus, connectButton, form,
+      walletInputLabel, walletAddressInput, walletStatus, connectButton, form,
       status, historyTitle, history
     );
 
@@ -263,72 +274,51 @@
     const button = container.querySelector("#connectTronLink");
     const submit = container.querySelector("#paymentForm button[type='submit']");
     const status = container.querySelector("#walletConnectionStatus");
+    const addressInput = container.querySelector("#walletAddressInput");
+    const pendingAddress = sessionStorage.getItem("tradeguard_pending_wallet_address");
 
     busy = true;
-    walletVerified = false;
-    verifiedWalletAddress = null;
-    connectingAddress = null;
-    pendingAccountChange = null;
-    submit.disabled = true;
     button.disabled = true;
-    let provider;
+    submit.disabled = true;
 
     try {
-      provider = window.tron;
+      if (pendingAddress) {
+        const account = await api("/api/me");
+        if (
+          account.wallet?.connected &&
+          account.wallet.address === pendingAddress
+        ) {
+          walletVerified = true;
+          verifiedWalletAddress = account.wallet.address;
+          sessionStorage.removeItem("tradeguard_pending_wallet_address");
+          status.textContent = t(
+            "Verified wallet: " + verifiedWalletAddress,
+            "کیف پول تأییدشده: " + verifiedWalletAddress
+          );
+          status.dataset.type = "success";
+          button.textContent = t("Wallet verified", "کیف پول تأیید شد");
+          message(
+            t("Wallet ownership verified successfully.", "مالکیت کیف پول با موفقیت تأیید شد."),
+            "success"
+          );
+          submit.disabled = false;
+          return;
+        }
 
-      if (!provider || typeof provider.request !== "function") {
-        throw new Error(
-          t(
-            "TronLink was not detected. Open this app in the TronLink browser.",
-            "ترون‌لینک شناسایی نشد. برنامه را در مرورگر ترون‌لینک باز کن."
-          )
+        status.textContent = t(
+          "Verification is not complete yet. Approve the signature in TronLink, return here, and check again.",
+          "تأیید هنوز کامل نشده است. امضا را در ترون‌لینک تأیید کن، به اینجا برگرد و دوباره بررسی کن."
         );
+        button.textContent = t("Check verification", "بررسی تأیید");
+        return;
       }
 
-      watchWallet(provider);
-
-      const connectionStartRevision = walletRevision;
-      const accounts = await provider.request({
-        method: "eth_requestAccounts"
-      });
-
-      if (walletRevision !== connectionStartRevision) {
+      const address = addressInput.value.trim();
+      if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) {
         throw new Error(t(
-          "Wallet changed during connection. Please reconnect.",
-          "هنگام اتصال، وضعیت کیف پول تغییر کرد. دوباره متصل شو."
+          "Enter a valid TRON wallet address.",
+          "یک آدرس معتبر کیف پول ترون وارد کن."
         ));
-      }
-
-      if (!Array.isArray(accounts) || !accounts[0]) {
-        throw new Error(t("No wallet account was authorized.", "هیچ حساب کیف پولی تأیید نشد."));
-      }
-
-      const tronWeb = provider.tronWeb;
-
-      if (!tronWeb || !tronWeb.trx ||
-          typeof tronWeb.trx.signMessageV2 !== "function") {
-        throw new Error(t("TronLink is not ready. Unlock it and try again.", "ترون‌لینک آماده نیست. آن را باز و دوباره تلاش کن."));
-      }
-
-      const address = accounts[0];
-
-      if (pendingAccountChange !== null && pendingAccountChange !== address) {
-        invalidateWallet(t(
-          "Wallet account changed during connection. Please reconnect.",
-          "حساب کیف پول هنگام اتصال تغییر کرد. دوباره متصل شو."
-        ));
-        throw new Error(t(
-          "Wallet account changed during connection. Please reconnect.",
-          "حساب کیف پول هنگام اتصال تغییر کرد. دوباره متصل شو."
-        ));
-      }
-
-      connectingAddress = address;
-      const attemptRevision = walletRevision;
-      assertWalletUnchanged(provider, address, attemptRevision);
-
-      if (tronWeb.defaultAddress?.base58 !== address) {
-        throw new Error(t("Wallet account could not be confirmed.", "حساب کیف پول قابل تأیید نیست."));
       }
 
       const challenge = await api("/api/wallet/challenge", {
@@ -336,52 +326,39 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ address })
       });
-      assertWalletUnchanged(provider, address, attemptRevision);
 
-      const signature = await tronWeb.trx.signMessageV2(challenge.message);
-      assertWalletUnchanged(provider, address, attemptRevision);
+      sessionStorage.setItem("tradeguard_pending_wallet_address", address);
 
-      const result = await api("/api/wallet/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          challengeId: challenge.challengeId,
-          signature
-        })
-      });
+      const request = {
+        url: "https://tradeguard-ai-up5z.onrender.com/",
+        callbackUrl: "https://tradeguard-ai-up5z.onrender.com/api/wallet/tronlink-callback",
+        dappName: "TradeGuard AI",
+        protocol: "TronLink",
+        version: "1.0",
+        chainId: "0x2b6653dc",
+        action: "sign",
+        actionId: challenge.challengeId,
+        loginAddress: address,
+        signType: "signStr",
+        message: challenge.message
+      };
 
-      assertWalletUnchanged(provider, address, attemptRevision);
-      if (result.walletAddress !== address) {
-        throw new Error(t(
-          "Verified wallet does not match the connected account.",
-          "کیف پول تأییدشده با حساب متصل‌شده مطابقت ندارد."
-        ));
-      }
+      const deepLink =
+        "tronlinkoutside://pull.activity?param=" +
+        encodeURIComponent(JSON.stringify(request));
 
-      walletVerified = true;
-      verifiedWalletAddress = result.walletAddress;
       status.textContent = t(
-        "Verified wallet: " + result.walletAddress,
-        "کیف پول تأییدشده: " + result.walletAddress
+        "Approve the message in TronLink. No transfer will be made. Return here and check verification.",
+        "پیام را در ترون‌لینک امضا کن. هیچ انتقالی انجام نمی‌شود. سپس به اینجا برگرد و تأیید را بررسی کن."
       );
-      status.dataset.type = "success";
-      submit.disabled = false;
-      button.textContent = t("Wallet verified", "کیف پول تأیید شد");
-      message(
-        t("Wallet ownership verified successfully.", "مالکیت کیف پول با موفقیت تأیید شد."),
-        "success"
-      );
+      button.textContent = t("Check verification", "بررسی تأیید");
+      window.location.href = deepLink;
     } catch (error) {
       message(error.message || t("Wallet verification failed.", "تأیید کیف پول ناموفق بود."), "error");
+      button.textContent = t("Try again", "تلاش دوباره");
     } finally {
       busy = false;
-      connectingAddress = null;
-      pendingAccountChange = null;
-      const alreadyVerified =
-        walletVerified &&
-        verifiedWalletAddress &&
-        provider?.tronWeb?.defaultAddress?.base58 === verifiedWalletAddress;
-      button.disabled = Boolean(alreadyVerified);
+      button.disabled = false;
     }
   }
 
@@ -424,8 +401,7 @@
     event.preventDefault();
     if (busy) return;
 
-    const activeAddress = window.tron?.tronWeb?.defaultAddress?.base58;
-    if (!walletVerified || !verifiedWalletAddress || activeAddress !== verifiedWalletAddress) {
+    if (!walletVerified || !verifiedWalletAddress) {
       invalidateWallet("Wallet changed. Please reconnect and verify again.");
       message(
         t("Wallet verification is required before payment.", "پیش از پرداخت باید کیف پول را دوباره تأیید کنی."),
@@ -463,7 +439,7 @@
       message(error.message, "error");
     } finally {
       busy = false;
-      submit.disabled = !(walletVerified && verifiedWalletAddress && window.tron?.tronWeb?.defaultAddress?.base58 === verifiedWalletAddress);
+      submit.disabled = !(walletVerified && verifiedWalletAddress);
     }
   }
 
@@ -482,14 +458,15 @@
         const connectButton = container.querySelector("#connectTronLink");
         const provider = window.tron;
         watchWallet(provider);
-
-        const activeAddress = provider?.tronWeb?.defaultAddress?.base58;
+        const pendingAddress = sessionStorage.getItem("tradeguard_pending_wallet_address");
         walletVerified = Boolean(
           account.wallet?.connected &&
-          activeAddress &&
-          activeAddress === account.wallet.address
+          (!pendingAddress || pendingAddress === account.wallet.address)
         );
         verifiedWalletAddress = walletVerified ? account.wallet.address : null;
+        if (walletVerified) {
+          sessionStorage.removeItem("tradeguard_pending_wallet_address");
+        }
 
         walletStatus.textContent = walletVerified
           ? t("Verified wallet: " + account.wallet.address, "کیف پول تأییدشده: " + account.wallet.address)
@@ -530,15 +507,16 @@
       const submitButton = container.querySelector("#paymentForm button[type='submit']");
 
       const provider = window.tron;
-      watchWallet(provider);
-
-      const activeAddress = provider?.tronWeb?.defaultAddress?.base58;
-      walletVerified = Boolean(
-        account.wallet?.connected &&
-        activeAddress &&
-        activeAddress === account.wallet.address
-      );
-      verifiedWalletAddress = walletVerified ? account.wallet.address : null;
+        watchWallet(provider);
+        const pendingAddress = sessionStorage.getItem("tradeguard_pending_wallet_address");
+        walletVerified = Boolean(
+          account.wallet?.connected &&
+          (!pendingAddress || pendingAddress === account.wallet.address)
+        );
+        verifiedWalletAddress = walletVerified ? account.wallet.address : null;
+        if (walletVerified) {
+          sessionStorage.removeItem("tradeguard_pending_wallet_address");
+        }
 
       if (walletVerified) {
         walletStatus.textContent = t(
