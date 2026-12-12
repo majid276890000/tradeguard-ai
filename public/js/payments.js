@@ -450,10 +450,16 @@
   }
 
   async function initialize() {
-    if (!token()) return;
-
     renderShell();
     if (!container) return;
+
+    if (!token()) {
+      message(
+        t("Please open the app through Telegram and sign in.", "لطفاً برنامه را از طریق تلگرام باز کن و وارد حساب شو."),
+        "error"
+      );
+      return;
+    }
 
     try {
       const subscription = await api("/api/subscription/status");
