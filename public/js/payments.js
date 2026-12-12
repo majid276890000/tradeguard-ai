@@ -562,6 +562,9 @@
   }
 
   window.addEventListener("tradeguard:authenticated", initialize);
+  window.addEventListener("tradeguard:navigation-ready", () => {
+    if (token()) initialize();
+  });
   window.addEventListener("tradeguard:languagechange", () => {
     if (token()) initialize();
   });

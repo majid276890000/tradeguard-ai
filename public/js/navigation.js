@@ -121,4 +121,5 @@
   });
 
   showView("home");
+  window.dispatchEvent(new Event("tradeguard:navigation-ready"));
 })();
