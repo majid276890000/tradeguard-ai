@@ -360,7 +360,11 @@
       button.textContent = t("Check verification", "بررسی تأیید");
       window.location.href = deepLink;
     } catch (error) {
-      message(error.message || t("Wallet verification failed.", "تأیید کیف پول ناموفق بود."), "error");
+      const errorText = error.message || t("Wallet verification failed.", "تأیید کیف پول ناموفق بود.");
+      status.textContent = errorText;
+      status.dataset.type = "error";
+      message(errorText, "error");
+      console.error("Wallet connection failed:", error);
       button.textContent = t("Try again", "تلاش دوباره");
     } finally {
       busy = false;
