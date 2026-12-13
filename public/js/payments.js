@@ -576,6 +576,10 @@
   window.addEventListener("tradeguard:authenticated", initialize);
   window.addEventListener("tradeguard:navigation-ready", initialize);
   window.addEventListener("tradeguard:languagechange", () => {
-    if (token()) initialize();
+    if (token()) {
+      document.getElementById("paymentPanel")?.remove();
+      container = null;
+      initialize();
+    }
   });
 })();
