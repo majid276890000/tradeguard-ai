@@ -26,6 +26,15 @@ function setup(apiHandler, pendingAddress = null) {
 
   const context = {
     window: { location: { href: "" } },
+    document: {
+      createElement: () => ({
+        href: "",
+        click() { context.openedDeepLink = this.href; },
+        remove() {}
+      }),
+      body: { appendChild() {} }
+    },
+    openedDeepLink: "",
     sessionStorage: {
       getItem: (key) => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value),
@@ -95,9 +104,9 @@ test("creates a TronLink deep link with the server challenge", async () => {
   assert.equal(storage.get("tradeguard_pending_wallet_address"), address);
   assert.equal(context.state().walletVerified, false);
   assert.equal(nodes["#paymentForm button[type='submit']"].disabled, true);
-  assert.ok(context.window.location.href.startsWith("tronlinkoutside://"));
+  assert.ok(context.openedDeepLink.startsWith("tronlinkoutside://"));
 
-  const encoded = context.window.location.href.split("param=")[1];
+  const encoded = context.openedDeepLink.split("param=")[1];
   const request = JSON.parse(decodeURIComponent(encoded));
 
   assert.equal(request.action, "sign");

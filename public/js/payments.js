@@ -358,7 +358,13 @@
         "پیام را در ترون‌لینک امضا کن. هیچ انتقالی انجام نمی‌شود. سپس به اینجا برگرد و تأیید را بررسی کن."
       );
       button.textContent = t("Check verification", "بررسی تأیید");
-      window.location.href = deepLink;
+      const link = document.createElement("a");
+      link.href = deepLink;
+      link.target = "_blank";
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
     } catch (error) {
       const errorText = error.message || t("Wallet verification failed.", "تأیید کیف پول ناموفق بود.");
       status.textContent = errorText;
