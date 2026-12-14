@@ -311,12 +311,15 @@
           return;
         }
 
-        status.textContent = t(
-          "Verification is not complete yet. Approve the signature in TronLink, return here, and check again.",
-          "تأیید هنوز کامل نشده است. امضا را در ترون‌لینک تأیید کن، به اینجا برگرد و دوباره بررسی کن."
-        );
-        button.textContent = t("Check verification", "بررسی تأیید");
-        return;
+        if (account.wallet?.connected) {
+          throw new Error(t(
+            "A different wallet is already linked to this account.",
+            "یک کیف پول دیگر قبلاً به این حساب متصل شده است."
+          ));
+        }
+
+        addressInput.value = pendingAddress;
+        sessionStorage.removeItem("tradeguard_pending_wallet_address");
       }
 
       const address = addressInput.value.trim();
