@@ -517,6 +517,11 @@ app.post("/api/wallet/tronlink-callback", walletCallbackLimiter, async (req, res
     bodyType: typeof req.body,
     fields: req.body && typeof req.body === "object" ? Object.keys(req.body) : []
   });
+  res.on("finish", () => {
+    console.log("TronLink callback response:", {
+      status: res.statusCode
+    });
+  });
   const actionId = typeof req.body?.actionId === "string"
     ? req.body.actionId.trim()
     : "";
