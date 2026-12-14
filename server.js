@@ -513,6 +513,10 @@ app.post("/api/wallet/challenge", requireAuth, walletLimiter, async (req, res) =
 
 // Receive the signed ownership challenge from TronLink DeepLink.
 app.post("/api/wallet/tronlink-callback", walletCallbackLimiter, async (req, res) => {
+  console.log("TronLink callback received:", {
+    bodyType: typeof req.body,
+    fields: req.body && typeof req.body === "object" ? Object.keys(req.body) : []
+  });
   const actionId = typeof req.body?.actionId === "string"
     ? req.body.actionId.trim()
     : "";
