@@ -593,6 +593,13 @@ app.post("/api/wallet/tronlink-callback", walletCallbackLimiter, async (req, res
       typeof recoveredAddress !== "string" ||
       recoveredAddress !== challenge.wallet_address
     ) {
+      console.error("TronLink address mismatch:", {
+        recoveredIsString: typeof recoveredAddress === "string",
+        recoveredIsValid: typeof recoveredAddress === "string" && TronWeb.isAddress(recoveredAddress),
+        expectedIsValid: TronWeb.isAddress(challenge.wallet_address),
+        recoveredLength: typeof recoveredAddress === "string" ? recoveredAddress.length : 0,
+        expectedLength: challenge.wallet_address.length
+      });
       await client.query("ROLLBACK");
       return res.status(403).json({
         error: "Signature does not match the requested wallet"
