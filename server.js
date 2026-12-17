@@ -598,7 +598,9 @@ app.post("/api/wallet/tronlink-callback", walletCallbackLimiter, async (req, res
         recoveredIsValid: typeof recoveredAddress === "string" && TronWeb.isAddress(recoveredAddress),
         expectedIsValid: TronWeb.isAddress(challenge.wallet_address),
         recoveredLength: typeof recoveredAddress === "string" ? recoveredAddress.length : 0,
-        expectedLength: challenge.wallet_address.length
+        expectedLength: challenge.wallet_address.length,
+        recoveredHint: typeof recoveredAddress === "string" ? recoveredAddress.slice(0, 5) + "..." + recoveredAddress.slice(-4) : "invalid",
+        expectedHint: challenge.wallet_address.slice(0, 5) + "..." + challenge.wallet_address.slice(-4)
       });
       await client.query("ROLLBACK");
       return res.status(403).json({
