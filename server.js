@@ -578,30 +578,24 @@ app.post("/api/wallet/tronlink-callback", walletCallbackLimiter, async (req, res
       return res.status(410).json({ error: "Challenge has expired" });
     }
 
-    let recoveredAddress;
+    let signatureMatches = false;
     try {
-      recoveredAddress = await tronWeb.trx.verifyMessageV2(
-        challenge.message,
-        signature
+      const messageHex = Buffer.from(challenge.message, "utf8").toString("hex");
+      signatureMatches = await tronWeb.trx.verifyMessage(
+        messageHex,
+        signature,
+        challenge.wallet_address,
+        true
       );
-    } catch {
+    } catch (error) {
+      console.error("TronLink V1 signature verification failed:", error.message);
       await client.query("ROLLBACK");
-      return res.status(400).json({ error: "Wallet signature verification failed" });
+      return res.status(403).json({
+        error: "Signature does not match the requested wallet"
+      });
     }
 
-    if (
-      typeof recoveredAddress !== "string" ||
-      recoveredAddress !== challenge.wallet_address
-    ) {
-      console.error("TronLink address mismatch:", {
-        recoveredIsString: typeof recoveredAddress === "string",
-        recoveredIsValid: typeof recoveredAddress === "string" && TronWeb.isAddress(recoveredAddress),
-        expectedIsValid: TronWeb.isAddress(challenge.wallet_address),
-        recoveredLength: typeof recoveredAddress === "string" ? recoveredAddress.length : 0,
-        expectedLength: challenge.wallet_address.length,
-        recoveredHint: typeof recoveredAddress === "string" ? recoveredAddress.slice(0, 5) + "..." + recoveredAddress.slice(-4) : "invalid",
-        expectedHint: challenge.wallet_address.slice(0, 5) + "..." + challenge.wallet_address.slice(-4)
-      });
+    if (signatureMatches !== true) {
       await client.query("ROLLBACK");
       return res.status(403).json({
         error: "Signature does not match the requested wallet"

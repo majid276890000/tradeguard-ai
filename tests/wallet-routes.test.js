@@ -13,7 +13,8 @@ const { app, tronWeb } = require("../server");
 
 const originalQuery = pool.query;
 const originalConnect = pool.connect;
-const originalVerify = tronWeb.trx.verifyMessageV2;
+const originalVerify = tronWeb.trx.verifyMessage;
+const originalVerifyV2 = tronWeb.trx.verifyMessageV2;
 
 const challenges = new Map();
 const wallets = new Map();
@@ -155,6 +156,11 @@ pool.connect = async () => ({
   release() {}
 });
 
+tronWeb.trx.verifyMessage = async (messageHex, signature, address, useTronHeader) => {
+  if (verifyError) throw verifyError;
+  return verifyAddress === address;
+};
+
 tronWeb.trx.verifyMessageV2 = async () => {
   if (verifyError) throw verifyError;
   return verifyAddress;
@@ -177,7 +183,8 @@ after(async () => {
   await new Promise(resolve => server.close(resolve));
   pool.query = originalQuery;
   pool.connect = originalConnect;
-  tronWeb.trx.verifyMessageV2 = originalVerify;
+  tronWeb.trx.verifyMessage = originalVerify;
+  tronWeb.trx.verifyMessageV2 = originalVerifyV2;
 });
 
 
