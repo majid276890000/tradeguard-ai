@@ -454,12 +454,142 @@
         "success"
       );
       await loadHistory();
+      await initializeAdminPanel(account.isOwner);
     } catch (error) {
       message(error.message, "error");
     } finally {
       busy = false;
       submit.disabled = !(walletVerified && verifiedWalletAddress);
     }
+  }
+
+
+  async function initializeAdminPanel(isOwner) {
+    const old = container?.querySelector("#adminPaymentPanel");
+    old?.remove();
+    if (!isOwner || !container) return;
+
+    const panel = element("section");
+    panel.id = "adminPaymentPanel";
+    panel.style.cssText = "margin-top:24px;padding:14px;border:1px solid #31516b;border-radius:12px";
+
+    const title = element("h3", t("Pending payment approvals", "پرداخت‌های در انتظار تأیید"));
+    const status = element("p");
+    status.setAttribute("role", "status");
+
+    const refresh = element("button", t("Refresh list", "به‌روزرسانی فهرست"));
+    refresh.type = "button";
+
+    const list = element("div");
+    panel.append(title, refresh, status, list);
+    container.append(panel);
+
+    async function loadPending() {
+      refresh.disabled = true;
+      status.textContent = t("Loading...", "در حال بارگذاری...");
+      list.replaceChildren();
+
+      try {
+        const data = await api("/api/admin/payments/pending");
+        const payments = Array.isArray(data.payments) ? data.payments : [];
+
+        if (!payments.length) {
+          status.textContent = t("No pending payments.", "پرداخت در انتظاری وجود ندارد.");
+          return;
+        }
+
+        status.textContent = t(
+          `${payments.length} pending payment(s).`,
+          `${payments.length} پرداخت در انتظار بررسی است.`
+        );
+
+        for (const payment of payments) {
+          const card = element("article");
+          card.style.cssText = "padding:12px;margin-top:12px;border:1px solid #456;border-radius:9px;overflow-wrap:anywhere";
+
+          const details = [
+            `ID: ${payment.id}`,
+            `Telegram: ${payment.telegram_id}`,
+            `Amount: ${payment.amount} ${payment.currency}`,
+            `Network: ${payment.network}`,
+            `TXID: ${payment.txid}`,
+            `Date: ${payment.created_at}`
+          ];
+
+          for (const line of details) {
+            const row = element("p", line);
+            row.style.cssText = "margin:5px 0;direction:ltr;text-align:left";
+            card.append(row);
+          }
+
+          const approve = element("button", t("Approve", "تأیید پرداخت"));
+          approve.type = "button";
+          approve.style.marginRight = "8px";
+
+          const reject = element("button", t("Reject", "رد پرداخت"));
+          reject.type = "button";
+
+          approve.addEventListener("click", async () => {
+            if (!window.confirm(t(
+              "Approve this payment? The server will verify it on-chain.",
+              "این پرداخت تأیید شود؟ سرور دوباره آن را روی شبکه بررسی می‌کند."
+            ))) return;
+
+            approve.disabled = true;
+            reject.disabled = true;
+            try {
+              await api(`/api/admin/payments/${encodeURIComponent(payment.id)}/approve`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({})
+              });
+              status.textContent = t("Payment approved and subscription activated.", "پرداخت تأیید و اشتراک فعال شد.");
+              await loadPending();
+            } catch (error) {
+              status.textContent = error.message;
+              approve.disabled = false;
+              reject.disabled = false;
+            }
+          });
+
+          reject.addEventListener("click", async () => {
+            const note = window.prompt(t(
+              "Reason for rejection (optional):",
+              "دلیل رد پرداخت (اختیاری):"
+            ));
+            if (note === null) return;
+
+            if (!window.confirm(t("Reject this payment?", "این پرداخت رد شود؟"))) return;
+
+            approve.disabled = true;
+            reject.disabled = true;
+            try {
+              await api(`/api/admin/payments/${encodeURIComponent(payment.id)}/reject`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ note })
+              });
+              status.textContent = t("Payment rejected.", "پرداخت رد شد.");
+              await loadPending();
+            } catch (error) {
+              status.textContent = error.message;
+              approve.disabled = false;
+              reject.disabled = false;
+            }
+          });
+
+          card.append(approve, reject);
+          list.append(card);
+        }
+      } catch (error) {
+        status.textContent = error.message || t("Could not load payments.", "بارگذاری پرداخت‌ها ناموفق بود.");
+      } finally {
+        refresh.disabled = false;
+      }
+    }
+
+    refresh.addEventListener("click", loadPending);
+    await loadPending();
   }
 
   async function initialize() {
@@ -521,6 +651,7 @@
           "Your owner account has lifetime Pro access.",
           "حساب مالک دارای دسترسی دائمی حرفه‌ای است."
         );
+        await initializeAdminPanel(account.isOwner);
         return;
       }
 

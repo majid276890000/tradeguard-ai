@@ -412,6 +412,8 @@ app.get("/api/me", requireAuth, async (req, res) => {
       authenticated: true,
       userId: req.userId,
       telegramId: req.telegramId,
+      isOwner: Boolean(process.env.OWNER_TELEGRAM_ID) &&
+        req.telegramId === process.env.OWNER_TELEGRAM_ID,
       wallet: wallet
         ? {
             connected: true,
