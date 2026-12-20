@@ -359,18 +359,31 @@ app.get("/api/health", (req, res) => {
 app.post("/api/auth/telegram", authLimiter, async (req, res) => {
   try {
     const { initData } = req.body || {};
-    const { telegramId } = verifyTelegramInitData(initData);
+    const { telegramId, campaignId } = verifyTelegramInitData(initData);
 
     const result = await pool.query(
       `INSERT INTO users (telegram_id)
        VALUES ($1)
-       ON CONFLICT (telegram_id)
-       DO UPDATE SET telegram_id = EXCLUDED.telegram_id
+       ON CONFLICT (telegram_id) DO NOTHING
        RETURNING id, telegram_id`,
       [telegramId]
     );
 
-    const user = result.rows[0];
+    const isNewUser = result.rowCount === 1;
+    let user = result.rows[0];
+
+    if (!user) {
+      const existing = await pool.query(
+        "SELECT id, telegram_id FROM users WHERE telegram_id = $1",
+        [telegramId]
+      );
+
+      if (!existing.rowCount) {
+        throw new Error("User record could not be loaded");
+      }
+
+      user = existing.rows[0];
+    }
 
     const token = jwt.sign(
       {
@@ -384,6 +397,27 @@ app.post("/api/auth/telegram", authLimiter, async (req, res) => {
         audience: "tradeguard-ai"
       }
     );
+
+    if (
+      isNewUser &&
+      campaignId &&
+      process.env.ADPILOT_CONVERSION_URL &&
+      process.env.CONVERSION_SECRET
+    ) {
+      const eventId = crypto.randomUUID();
+
+      fetch(process.env.ADPILOT_CONVERSION_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-conversion-secret": process.env.CONVERSION_SECRET
+        },
+        body: JSON.stringify({ campaignId, eventId }),
+        signal: AbortSignal.timeout(5000)
+      }).catch(error => {
+        console.error("Signup conversion delivery failed:", error.message);
+      });
+    }
 
     res.json({
       success: true,

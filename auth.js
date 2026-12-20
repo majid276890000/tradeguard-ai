@@ -74,7 +74,13 @@ function verifyTelegramInitData(initData) {
     throw new Error("Invalid Telegram user");
   }
 
-  return { telegramId: String(user.id) };
+  const startParam = params.get("start_param") || "";
+  const campaignMatch = /^campaign_([1-9][0-9]*)$/.exec(startParam);
+
+  return {
+    telegramId: String(user.id),
+    campaignId: campaignMatch ? campaignMatch[1] : null
+  };
 }
 
 function requireAuth(req, res, next) {
